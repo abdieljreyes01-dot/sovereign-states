@@ -29,13 +29,21 @@
 #words{font-size:16px;line-height:1.45;margin:8px 0 12px}
 #next{float:right;background:#9a713b;border:0;color:white;padding:8px 17px;font:12px Arial,sans-serif}
 #toast{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);font:13px Arial,sans-serif;letter-spacing:1px;background:#101820e8;border:1px solid var(--line);padding:12px 18px;display:none;text-align:center}
-#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#09111ac9,#09111aee),radial-gradient(ellipse at center,#4b5a57,#111820);z-index:5;padding:22px}
-#card{width:min(540px,95vw);padding:28px;background:#101820ed;border:1px solid var(--line);box-shadow:0 20px 80px #000;text-align:center}
-#card h1{color:var(--gold);font-size:clamp(27px,6vw,44px);letter-spacing:4px;margin:0 0 7px}
-#card .sub{font:11px Arial,sans-serif;letter-spacing:3px;color:#d9d0be}
-#card p{font:14px/1.6 Arial,sans-serif;color:#d8d9d6;margin:20px 0}
-#begin{padding:13px 27px;background:#a8793f;color:white;border:1px solid #f0d18c;font:12px Arial,sans-serif;letter-spacing:2px}
-#help{font:11px/1.6 Arial,sans-serif;color:#9ea7ad;margin-top:15px}
+#start{position:fixed;inset:0;display:grid;place-items:center;z-index:20;padding:20px;background:radial-gradient(ellipse at 50% 35%,rgba(93,111,105,.72),rgba(7,13,19,.97) 72%),linear-gradient(135deg,#1c2b30,#090f16);overflow:auto}
+#start:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;background:repeating-linear-gradient(115deg,transparent 0 34px,#d7bd8330 35px 36px)}
+#card{position:relative;width:min(590px,96vw);padding:clamp(24px,5vw,42px);background:linear-gradient(155deg,rgba(24,34,40,.97),rgba(8,13,18,.98));border:1px solid #c6a56888;box-shadow:0 24px 90px #000;text-align:center;border-radius:5px}
+#eyebrow{font:10px Arial,sans-serif;letter-spacing:4px;color:#c8b58e;margin-bottom:16px}
+#card h1{color:#f0cc82;font-size:clamp(30px,7vw,54px);letter-spacing:clamp(3px,1vw,7px);line-height:1.05;margin:0;text-shadow:0 4px 22px #000}
+#card .sub{font:11px Arial,sans-serif;letter-spacing:3px;color:#c9d0cb;margin-top:13px}
+#card p{font:14px/1.7 Arial,sans-serif;color:#d8dedb;margin:22px auto;max-width:440px}
+#startActions{display:grid;gap:11px;max-width:330px;margin:0 auto}
+.startButton{min-height:52px;padding:14px 20px;border:1px solid #e8ca8b;background:linear-gradient(180deg,#b88c4e,#79542f);color:#fff;font:bold 12px Arial,sans-serif;letter-spacing:2px;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.startButton.secondary{background:#202c32;border-color:#8e9a96;color:#e5e7e3}
+.startButton:active{filter:brightness(1.2);transform:translateY(1px)}
+#startHelp{display:none;margin:15px auto 0;padding:12px;text-align:left;max-width:420px;border:1px solid #ffffff25;background:#ffffff09;color:#d4d9d6;font:12px/1.7 Arial,sans-serif}
+#startStatus{min-height:18px;margin-top:13px;color:#e7c986;font:11px Arial,sans-serif}
+#startError{display:none;margin:12px auto 0;max-width:420px;color:#ffcfb7;font:12px/1.5 Arial,sans-serif}
+
 @media(min-width:800px){#stick{width:130px;height:130px}.actions{grid-template-columns:repeat(2,72px)}.action{height:62px}}
 </style>
 </head>
@@ -49,13 +57,78 @@
  <div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button class="action" id="attack">ATTACK</button><button class="action" id="interact">INTERACT</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">SPRINT</button><button class="action" id="roll">DODGE</button></div></div>
  <div id="dialog"><div id="speaker">MARA · TRAVELER</div><div id="words"></div><button id="next">CONTINUE</button></div><div id="toast"></div>
 </div>
-<div id="start"><div id="card"><h1>SOVEREIGN STATES</h1><div class="sub">A STORY OF LOST CROWNS</div><p>The border kingdom of Veyr has fallen silent. You arrive carrying a letter meant for someone who vanished years ago. Follow the road, uncover the truth, and decide who deserves to rule.</p><button id="begin" type="button">BEGIN CHAPTER ONE</button><div id="help">IPAD: left joystick moves; drag the right side to look. Use ATTACK with your sword.<br>COMPUTER: WASD / arrows to move, E to interact, F to attack, Space to jump, Shift to sprint.<br>Drag anywhere on the right side of the screen to look around.</div></div></div>
+<div id="start" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+ <div id="card">
+  <div id="eyebrow">AN OPEN-WORLD ADVENTURE</div>
+  <h1 id="gameTitle">SOVEREIGN<br>STATES</h1>
+  <div class="sub">A STORY OF LOST CROWNS</div>
+  <p>The kingdom of Veyr has fallen silent. Follow the old road, meet the people who remain, and uncover the mystery waiting beyond the river.</p>
+  <div id="startActions">
+   <button class="startButton" id="begin" type="button">BEGIN JOURNEY</button>
+   <button class="startButton secondary" id="helpToggle" type="button" aria-expanded="false">HOW TO PLAY</button>
+  </div>
+  <div id="startHelp"> <b>MOVE</b> — Use the left joystick.<br><b>LOOK</b> — Drag on the right side of the screen.<br><b>INTERACT</b> — Tap INTERACT near a character.<br><b>JUMP / SPRINT / DODGE</b> — Use the action buttons. Your sword and ATTACK button unlock during the first conversation.</div>
+  <div id="startStatus" aria-live="polite">Ready when you are.</div>
+  <div id="startError" role="alert">The 3D world did not finish loading. Check your internet connection, then reload the page.</div>
+ </div>
+</div>
 <script>
-/* Start-screen fallback: this runs even if the Three.js module fails to load. */
-document.getElementById('begin').addEventListener('click', function () {
-  document.getElementById('start').style.display = 'none';
-  window.__sovereignStartClicked = true;
-});
+(function () {
+  const screen = document.getElementById('start');
+  const begin = document.getElementById('begin');
+  const helpToggle = document.getElementById('helpToggle');
+  const help = document.getElementById('startHelp');
+  const status = document.getElementById('startStatus');
+  const error = document.getElementById('startError');
+
+  helpToggle.addEventListener('click', function () {
+    const open = help.style.display !== 'block';
+    help.style.display = open ? 'block' : 'none';
+    helpToggle.setAttribute('aria-expanded', String(open));
+    helpToggle.textContent = open ? 'HIDE CONTROLS' : 'HOW TO PLAY';
+  });
+
+  function startGame() {
+    if (window.__sovereignStartRequested && error.style.display === 'block') {
+      window.location.reload();
+      return;
+    }
+    if (window.__sovereignStartRequested) return;
+    window.__sovereignStartRequested = true;
+    begin.disabled = true;
+    begin.textContent = 'ENTERING VEYR…';
+    status.textContent = 'Preparing your journey…';
+    screen.style.display = 'none';
+    window.dispatchEvent(new Event('sovereign-start'));
+  }
+
+  begin.addEventListener('click', startGame);
+  begin.addEventListener('pointerup', function (event) {
+    if (event.pointerType === 'touch') {
+      event.preventDefault();
+      startGame();
+    }
+  });
+
+  window.addEventListener('error', function () {
+    if (window.__sovereignStartRequested && !document.querySelector('#game canvas')) {
+      screen.style.display = 'grid';
+      begin.disabled = false;
+      begin.textContent = 'TRY AGAIN';
+      status.style.display = 'none';
+      error.style.display = 'block';
+    }
+  });
+  window.addEventListener('unhandledrejection', function () {
+    if (window.__sovereignStartRequested && !document.querySelector('#game canvas')) {
+      screen.style.display = 'grid';
+      begin.disabled = false;
+      begin.textContent = 'TRY AGAIN';
+      status.style.display = 'none';
+      error.style.display = 'block';
+    }
+  });
+})();
 </script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -208,7 +281,13 @@ objective.rotation.z+=dt*.7;
 }
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
 camera.position.set(0,5,22);camera.lookAt(0,1,10);animate();
-$('begin').onclick=()=>{$('start').style.display='none';quest('A Message in the Rain','Find Mara beside the river crossing and speak with her.');objective.position.set(-2,.08,-1);toast('Find Mara — she has something for you.');};
+function beginJourney(){
+  quest('A Message in the Rain','Find Mara beside the river crossing and speak with her.');
+  objective.position.set(-2,.08,-1);
+  toast('Find Mara — she has something for you.');
+}
+window.addEventListener('sovereign-start', beginJourney);
+if(window.__sovereignStartRequested) beginJourney();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
