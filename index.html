@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sovereign States — Chapter One</title>
+<style>
+:root{--gold:#e7b85c;--ink:#10151b;--panel:rgba(12,18,25,.88);--line:rgba(231,184,92,.42)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f4f0e7;font-family:Georgia,serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.5) 100%)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#brand{position:absolute;top:14px;left:16px;font-size:clamp(17px,3vw,25px);letter-spacing:3px;color:var(--gold);text-shadow:0 2px 8px #000}
+#chapter{position:absolute;top:48px;left:17px;font:11px Arial,sans-serif;letter-spacing:2px;color:#e9dfc8;text-transform:uppercase}
+#stats{position:absolute;top:14px;right:14px;width:160px;font:11px Arial,sans-serif;letter-spacing:1px}
+.stat{height:7px;background:#28313a;border:1px solid #59616a;margin:5px 0 9px;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;background:linear-gradient(90deg,#a63b32,#e9a15a)}
+#quest{position:absolute;top:100px;left:16px;max-width:min(330px,75vw);padding:11px 14px;background:var(--panel);border-left:3px solid var(--gold);box-shadow:0 5px 22px #0008}
+#quest small{display:block;color:var(--gold);font:10px Arial,sans-serif;letter-spacing:2px;margin-bottom:5px}
+#quest strong{font-size:16px;font-weight:normal}#quest p{font:12px/1.45 Arial,sans-serif;color:#d2d4d2;margin:6px 0 0}
+#hint{position:absolute;bottom:135px;left:50%;transform:translateX(-50%);padding:8px 13px;border:1px solid var(--line);background:#101820d9;font:12px Arial,sans-serif;white-space:nowrap;display:none}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;bottom:25px;left:24px;width:112px;height:112px;border-radius:50%;background:#dce4ed20;border:1px solid #ffffff55;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#e7b85c99;border:2px solid #fff9;left:31px;top:31px;pointer-events:none}
+.actions{position:absolute;right:18px;bottom:23px;display:grid;grid-template-columns:repeat(2,66px);gap:10px;pointer-events:auto}
+.action{height:58px;border-radius:50%;border:1px solid #f0d18caa;background:#17212bd9;color:#fff;font:bold 10px Arial,sans-serif;letter-spacing:1px;touch-action:none;user-select:none}
+.action:active{background:#9b713c}
+#dialog{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,92vw);padding:16px 18px;background:var(--panel);border:1px solid var(--line);display:none;pointer-events:auto;box-shadow:0 10px 40px #000b}
+#speaker{font:10px Arial,sans-serif;color:var(--gold);letter-spacing:2px;text-transform:uppercase}
+#words{font-size:16px;line-height:1.45;margin:8px 0 12px}
+#next{float:right;background:#9a713b;border:0;color:white;padding:8px 17px;font:12px Arial,sans-serif}
+#toast{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);font:13px Arial,sans-serif;letter-spacing:1px;background:#101820e8;border:1px solid var(--line);padding:12px 18px;display:none;text-align:center}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#09111ac9,#09111aee),radial-gradient(ellipse at center,#4b5a57,#111820);z-index:5;padding:22px}
+#card{width:min(540px,95vw);padding:28px;background:#101820ed;border:1px solid var(--line);box-shadow:0 20px 80px #000;text-align:center}
+#card h1{color:var(--gold);font-size:clamp(27px,6vw,44px);letter-spacing:4px;margin:0 0 7px}
+#card .sub{font:11px Arial,sans-serif;letter-spacing:3px;color:#d9d0be}
+#card p{font:14px/1.6 Arial,sans-serif;color:#d8d9d6;margin:20px 0}
+#begin{padding:13px 27px;background:#a8793f;color:white;border:1px solid #f0d18c;font:12px Arial,sans-serif;letter-spacing:2px}
+#help{font:11px/1.6 Arial,sans-serif;color:#9ea7ad;margin-top:15px}
+@media(min-width:800px){#stick{width:130px;height:130px}#nub{left:39px;top:39px}.actions{grid-template-columns:repeat(2,72px)}.action{height:62px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="hud">
+ <div id="brand">SOVEREIGN STATES</div><div id="chapter">CHAPTER I · THE ASHEN ROAD</div>
+ <div id="stats">VITALITY<div class="stat"><div class="fill" id="health"></div></div>STAMINA<div class="stat"><div class="fill" id="stamina" style="background:linear-gradient(90deg,#477d9c,#83c5d5)"></div></div></div>
+ <div id="quest"><small>ACTIVE QUEST</small><strong id="qtitle">A Message in the Rain</strong><p id="qdesc">Speak with Mara at the old stone bridge.</p></div>
+ <div id="hint">TAP INTERACT TO CONTINUE</div>
+ <div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button class="action" id="interact">INTERACT</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">SPRINT</button><button class="action" id="roll">DODGE</button></div></div>
+ <div id="dialog"><div id="speaker">MARA · TRAVELER</div><div id="words"></div><button id="next">CONTINUE</button></div><div id="toast"></div>
+</div>
+<div id="start"><div id="card"><h1>SOVEREIGN STATES</h1><div class="sub">A STORY OF LOST CROWNS</div><p>The border kingdom of Veyr has fallen silent. You arrive carrying a letter meant for someone who vanished years ago. Follow the road, uncover the truth, and decide who deserves to rule.</p><button id="begin">BEGIN CHAPTER ONE</button><div id="help">IPAD: use the left joystick to move and the buttons on the right to act.<br>COMPUTER: WASD / arrow keys to move, E to interact, Space to jump, Shift to sprint.<br>Drag anywhere on the right side of the screen to look around.</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a6aa);scene.fog=new THREE.Fog(0x91a6aa,28,115);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9e9f0,0x46513b,2));
+const sun=new THREE.DirectionalLight(0xffe0ad,2.1);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x52634b));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function tree(x,z,s=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.23*s,2.1*s,7),mat(0x59412e));trunk.position.set(x,1.05*s,z);trunk.castShadow=true;scene.add(trunk);for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry((1.15-i*.12)*s,1),mat(i===0?0x344c38:0x405b40));crown.position.set(x,(2.2+i*.62)*s,z);crown.castShadow=true;scene.add(crown)}}
+function rock(x,z,s=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x77766c));m.position.set(x,s*.5,z);m.rotation.set(.2,.7,.3);m.castShadow=true;scene.add(m)}
+// road and landscape
+let road=new THREE.Mesh(new THREE.PlaneGeometry(9,150),mat(0x766b59));road.rotation.x=-Math.PI/2;road.position.set(0,.025,-20);scene.add(road);
+for(let i=0;i<90;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*115;if(Math.abs(x)<7) x+=Math.sign(x||1)*10; if(Math.abs(z+20)<7&&Math.abs(x)<14)continue;if(i%4===0)rock(x,z,.5+Math.random()*.9);else tree(x,z,.65+Math.random()*.8)}
+// settlement
+for(let i=0;i<8;i++){let x=(i%4-1.5)*7-15,z=-14-Math.floor(i/4)*9;let w=4+Math.random()*1.5;box(x,1.5,z,w,3.2,4,0x887a65);let roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.1,4),mat(0x59443a));roof.position.set(x,4.1,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);box(x,1,z+2.03,1.1,2,0x282b2b)}
+// bridge
+for(let i=0;i<9;i++){box(0,.35,-5-i*1.1,8,.5,1.05,0x8b887c);box(-4,.9,-5-i*1.1,.35,1.2,.35,0x696b65);box(4,.9,-5-i*1.1,.35,1.2,.35,0x696b65)}
+// distant hills
+for(let i=0;i<18;i++){let h=12+Math.random()*17;let m=new THREE.Mesh(new THREE.ConeGeometry(10+Math.random()*9,h,7),mat(0x65766c));m.position.set((Math.random()-.5)*180,h/2-1,-65-Math.random()*55);scene.add(m)}
+// humanoid rig
+function person(clothes,skin=0xc48f68){let g=new THREE.Group();let cloth=mat(clothes),skinmat=mat(skin),dark=mat(0x25272a);
+let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,4,8),cloth);torso.position.y=1.35;torso.castShadow=true;g.add(torso);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),skinmat);head.position.y=2.05;head.castShadow=true;g.add(head);
+let hair=new THREE.Mesh(new THREE.SphereGeometry(.3,10,7,0,Math.PI*2,0,Math.PI*.55),dark);hair.position.y=2.16;g.add(hair);
+let arms=[],legs=[];for(let side of [-1,1]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,6),cloth);arm.position.set(side*.52,1.35,0);arm.rotation.z=side*-.12;arm.castShadow=true;g.add(arm);arms.push(arm);
+let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.58,3,6),dark);leg.position.set(side*.22,.48,0);leg.castShadow=true;g.add(leg);legs.push(leg)}
+g.userData={arms,legs,torso,head};return g}
+const player=person(0x344c63,0xc58d69);player.position.set(0,0,13);scene.add(player);
+function npc(name,clothes,x,z){let g=person(clothes,0xb98665);g.position.set(x,0,z);scene.add(g);g.userData.name=name;return g}
+const mara=npc('Mara',0x8a5540,-2,-1);mara.rotation.y=Math.PI;
+const guard=npc('Gatekeeper',0x59604b,7,-23);guard.rotation.y=-Math.PI/2;
+const wanderer=npc('Old Rowan',0x716a86,-19,-29);
+const markers=[];
+function marker(x,z,color=0xe7b85c){let a=new THREE.Mesh(new THREE.RingGeometry(.55,.72,24),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));a.rotation.x=-Math.PI/2;a.position.set(x,.08,z);scene.add(a);markers.push(a);return a}
+let objective=marker(-2,-1);
+let keys={},joy={x:0,y:0},moving=false,sprinting=false,dialogOpen=false,stage=0,lookYaw=0,lookPitch=.25,drag=null;
+let velocityY=0,onGround=true,health=100,stamina=100;
+const $=id=>document.getElementById(id);
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function quest(t,d){$('qtitle').textContent=t;$('qdesc').textContent=d}
+function say(speaker,words){dialogOpen=true;$('speaker').textContent=speaker;$('words').textContent=words;$('dialog').style.display='block'}
+function closeDialog(){dialogOpen=false;$('dialog').style.display='none'}
+$('next').onclick=()=>{closeDialog();if(stage===0){stage=1;quest('The Broken Seal','Find the gatekeeper beside the village entrance.');objective.position.set(7,.08,-23);toast('Quest updated: The Broken Seal')}else if(stage===1){stage=2;quest('A Name in the Ledger','Find Old Rowan near the abandoned watchtower.');objective.position.set(-19,.08,-29);toast('Quest updated: A Name in the Ledger')}else if(stage===2){stage=3;quest('The Road Beyond','Reach the old watchtower beyond the village.');objective.position.set(0,.08,-48);toast('New objective: Reach the watchtower')}else if(stage===3){stage=4;quest('Chapter One Complete','You found the first clue. Your journey has only begun.');objective.visible=false;say('CHAPTER ONE COMPLETE','Inside the watchtower, you find a royal seal and a map marked with three hidden keeps. Someone has been erasing the kingdom’s history. Your next choice will shape who trusts you.');$('next').textContent='FINISH'}else{closeDialog();toast('Chapter One complete — more chapters coming soon.')}};
+function near(obj,dist=3.2){return player.position.distanceTo(obj.position)<dist}
+function interact(){if(dialogOpen){$('next').click();return}if(stage===0&&near(mara)){say('MARA · TRAVELER','You made it. The letter was meant for Lord Caelan, but his name has been struck from every record. Take this broken seal to the gatekeeper. He may know why.');return}
+if(stage===1&&near(guard)){say('GATEKEEPER','That seal... I was told to turn away anyone carrying it. But the old ledger keeper knows the names they tried to erase. Find Rowan by the watchtower.');return}
+if(stage===2&&near(wanderer)){say('OLD ROWAN','Caelan was no traitor. He hid the truth before the capital fell. The watchtower holds the first piece of his map. Go there, and trust no easy answer.');return}
+if(stage===3&&player.position.distanceTo(new THREE.Vector3(0,0,-48))<5){$('next').textContent='FINISH';say('THE WATCHTOWER','A sealed compartment opens. Inside: a royal seal, a faded map, and a warning — “The crown belongs to the people who remember.”');return}
+toast('Move closer to a character or marked location.')}
+$('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){velocityY=7.2;onGround=false}});
+$('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true});$('sprint').addEventListener('pointerup',()=>sprinting=false);$('sprint').addEventListener('pointerleave',()=>sprinting=false);$('sprint').addEventListener('pointercancel',()=>sprinting=false);
+$('roll').addEventListener('pointerdown',e=>{e.preventDefault();let dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addScaledVector(dir,2.1);toast('Quick dodge')});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Space'&&onGround){velocityY=7.2;onGround=false}if(e.code==='ShiftLeft')sprinting=true});
+window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft')sprinting=false});
+// joystick with pointer capture; prevents iPad page gestures
+const stick=$('stick'),nub=$('nub');let stickId=null;
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId){e.preventDefault();moveStick(e)}});
+function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+function resetStick(){stickId=null;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);
+// drag right half to rotate camera, with no pointer lock required
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42){drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){let dx=e.clientX-drag.x,dy=e.clientY-drag.y;lookYaw-=dx*.006;lookPitch=THREE.MathUtils.clamp(lookPitch+dy*.003,-.05,.65);drag.x=e.clientX;drag.y=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+const clock=new THREE.Clock();let walkTime=0;
+function update(dt){let ix=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=joy.y+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+let v=new THREE.Vector3(ix,0,iz);if(v.length()>1)v.normalize();let movingNow=v.lengthSq()>.02&&!dialogOpen;
+let speed=sprinting&&stamina>1?8.2:4.6;if(sprinting&&movingNow)stamina=Math.max(0,stamina-24*dt);else stamina=Math.min(100,stamina+13*dt);
+if(movingNow){let angle=Math.atan2(v.x,v.z)+lookYaw;player.rotation.y=angle;let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));player.position.addScaledVector(forward,speed*dt);walkTime+=dt*speed;let swing=Math.sin(walkTime*1.8)*.65;player.userData.legs[0].rotation.x=swing;player.userData.legs[1].rotation.x=-swing;player.userData.arms[0].rotation.x=-swing*.65;player.userData.arms[1].rotation.x=swing*.65}else{player.userData.legs.forEach(x=>x.rotation.x=THREE.MathUtils.damp(x.rotation.x,0,8,dt));player.userData.arms.forEach(x=>x.rotation.x=THREE.MathUtils.damp(x.rotation.x,0,8,dt))}
+velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<0){player.position.y=0;velocityY=0;onGround=true}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-65,48);
+let target=new THREE.Vector3(player.position.x,player.position.y+1.25,player.position.z);
+let yaw=player.rotation.y+lookYaw*.0;let offset=new THREE.Vector3(Math.sin(yaw+lookYaw)*8,4.1+lookPitch*5,Math.cos(yaw+lookYaw)*8);
+camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+$('health').style.width=health+'%';$('stamina').style.width=stamina+'%';
+let nearAny=near(mara)||near(guard)||near(wanderer)||(stage===3&&player.position.distanceTo(new THREE.Vector3(0,0,-48))<5);
+$('hint').style.display=nearAny&&!dialogOpen?'block':'none';
+objective.rotation.z+=dt*.7;
+}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
+camera.position.set(0,5,22);camera.lookAt(0,1,10);animate();
+$('begin').onclick=()=>{$('start').style.display='none';say('MARA · TRAVELER','You came. Good. The kingdom is breaking apart, and this letter may be the last proof that the old ruler was betrayed. Speak with me at the bridge.');};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
