@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sovereign States</title>
+<style>
+:root{--gold:#e7b85c;--ink:#10151b;--panel:rgba(12,18,25,.88);--line:rgba(231,184,92,.42)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f4f0e7;font-family:Georgia,serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.5) 100%)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#brand{position:absolute;top:14px;left:16px;font-size:clamp(17px,3vw,25px);letter-spacing:3px;color:var(--gold);text-shadow:0 2px 8px #000}
+#chapter{position:absolute;top:48px;left:17px;font:11px Arial,sans-serif;letter-spacing:2px;color:#e9dfc8;text-transform:uppercase}
+#stats{position:absolute;top:14px;right:14px;width:160px;font:11px Arial,sans-serif;letter-spacing:1px}
+.stat{height:7px;background:#28313a;border:1px solid #59616a;margin:5px 0 9px;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;background:linear-gradient(90deg,#a63b32,#e9a15a)}
+#quest{position:absolute;top:100px;left:16px;max-width:min(330px,75vw);padding:11px 14px;background:var(--panel);border-left:3px solid var(--gold);box-shadow:0 5px 22px #0008}
+#quest small{display:block;color:var(--gold);font:10px Arial,sans-serif;letter-spacing:2px;margin-bottom:5px}
+#quest strong{font-size:16px;font-weight:normal}#quest p{font:12px/1.45 Arial,sans-serif;color:#d2d4d2;margin:6px 0 0}
+#hint{position:absolute;bottom:135px;left:50%;transform:translateX(-50%);padding:8px 13px;border:1px solid var(--line);background:#101820d9;font:12px Arial,sans-serif;white-space:nowrap;display:none}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;bottom:25px;left:24px;width:112px;height:112px;border-radius:50%;background:#dce4ed35;border:2px solid #ffffff88;pointer-events:auto;touch-action:none;z-index:4;user-select:none;-webkit-user-select:none}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#e7b85cdd;border:2px solid #fff;left:50%;top:50%;margin-left:-24px;margin-top:-24px;pointer-events:none;will-change:transform}
+.actions{position:absolute;right:18px;bottom:23px;display:grid;grid-template-columns:repeat(2,66px);gap:10px;pointer-events:auto}
+.action{height:58px;border-radius:50%;border:1px solid #f0d18caa;background:#17212bd9;color:#fff;font:bold 10px Arial,sans-serif;letter-spacing:1px;touch-action:none;user-select:none}
+.action:active{background:#9b713c}
+#attack{display:none;background:#71452f;border-color:#f2c477}#attack.unlocked{display:block}
+#special{display:none;background:#1b5f70;border-color:#8ff0ff}#special.unlocked{display:block}#special.cool{opacity:.5}
+#choices{display:none;clear:both;margin-top:10px}
+.chBtn{display:block;width:100%;margin:6px 0;padding:11px;background:#9a713b;border:1px solid #e8ca8b;color:#fff;font:12px Arial,sans-serif;letter-spacing:1px;touch-action:manipulation}
+#credits{position:fixed;inset:0;z-index:40;display:none;place-items:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#27363a,#070c11 75%);color:#f4f0e7;font-family:Georgia,serif;overflow:auto}
+#credits .ct{color:#f0cc82;font-size:clamp(28px,6vw,48px);letter-spacing:6px}
+#credits #endTitle{margin-top:14px;font:12px Arial,sans-serif;letter-spacing:4px;color:#c9d0cb}
+#credits .cs{margin:22px 0 6px;font-size:22px;letter-spacing:8px;color:#e7c986}
+#credits p{font:14px/1.6 Arial,sans-serif;color:#d8dedb;margin:8px auto;max-width:440px}
+#credits .cm{margin:14px 0 20px;font:11px Arial,sans-serif;letter-spacing:3px;color:#c8b58e}
+#dialog{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,92vw);padding:16px 18px;background:var(--panel);border:1px solid var(--line);display:none;pointer-events:auto;box-shadow:0 10px 40px #000b}
+#speaker{font:10px Arial,sans-serif;color:var(--gold);letter-spacing:2px;text-transform:uppercase}
+#words{font-size:16px;line-height:1.45;margin:8px 0 12px}
+#next{float:right;background:#9a713b;border:0;color:white;padding:8px 17px;font:12px Arial,sans-serif}
+#toast{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);font:13px Arial,sans-serif;letter-spacing:1px;background:#101820e8;border:1px solid var(--line);padding:12px 18px;display:none;text-align:center}
+#start{position:fixed;inset:0;display:grid;place-items:center;z-index:20;padding:20px;background:radial-gradient(ellipse at 50% 35%,rgba(93,111,105,.72),rgba(7,13,19,.97) 72%),linear-gradient(135deg,#1c2b30,#090f16);overflow:auto}
+#start:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;background:repeating-linear-gradient(115deg,transparent 0 34px,#d7bd8330 35px 36px)}
+#card{position:relative;width:min(590px,96vw);padding:clamp(24px,5vw,42px);background:linear-gradient(155deg,rgba(24,34,40,.97),rgba(8,13,18,.98));border:1px solid #c6a56888;box-shadow:0 24px 90px #000;text-align:center;border-radius:5px}
+#eyebrow{font:10px Arial,sans-serif;letter-spacing:4px;color:#c8b58e;margin-bottom:16px}
+#card h1{color:#f0cc82;font-size:clamp(30px,7vw,54px);letter-spacing:clamp(3px,1vw,7px);line-height:1.05;margin:0;text-shadow:0 4px 22px #000}
+#card .sub{font:11px Arial,sans-serif;letter-spacing:3px;color:#c9d0cb;margin-top:13px}
+#card p{font:14px/1.7 Arial,sans-serif;color:#d8dedb;margin:22px auto;max-width:440px}
+#startActions{display:grid;gap:11px;max-width:330px;margin:0 auto}
+.startButton{min-height:52px;padding:14px 20px;border:1px solid #e8ca8b;background:linear-gradient(180deg,#b88c4e,#79542f);color:#fff;font:bold 12px Arial,sans-serif;letter-spacing:2px;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.startButton.secondary{background:#202c32;border-color:#8e9a96;color:#e5e7e3}
+.startButton:active{filter:brightness(1.2);transform:translateY(1px)}
+#startHelp{display:none;margin:15px auto 0;padding:12px;text-align:left;max-width:420px;border:1px solid #ffffff25;background:#ffffff09;color:#d4d9d6;font:12px/1.7 Arial,sans-serif}
+#startStatus{min-height:18px;margin-top:13px;color:#e7c986;font:11px Arial,sans-serif}
+#startError{display:none;margin:12px auto 0;max-width:420px;color:#ffcfb7;font:12px/1.5 Arial,sans-serif}
+
+#boss{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(320px,34vw);font:11px Arial,sans-serif;letter-spacing:2px;text-align:center;color:#f0d4a8;display:none}
+#credit{position:fixed;right:16px;bottom:12px;font:10px Arial,sans-serif;letter-spacing:2px;color:#c8b58e;opacity:.85;text-transform:uppercase}
+#rotateNote{display:none;margin-top:16px;color:#e7c986;font:11px/1.5 Arial,sans-serif;letter-spacing:1.5px}
+#rotate{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#0b1118f5;text-align:center;padding:30px;font:15px/1.6 Arial,sans-serif;color:#f4f0e7}
+#rotate .ph{font-size:56px;display:inline-block;animation:turn 2.2s ease-in-out infinite}
+@keyframes turn{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+@media(orientation:portrait){#rotateNote{display:block}#rotate.on{display:grid}}
+@media(min-width:800px){#stick{width:130px;height:130px}.actions{grid-template-columns:repeat(2,72px)}.action{height:62px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="hud">
+ <div id="brand">SOVEREIGN STATES</div><div id="chapter">CHAPTER I · THE ASHEN ROAD</div>
+ <div id="stats">VITALITY<div class="stat"><div class="fill" id="health"></div></div>STAMINA<div class="stat"><div class="fill" id="stamina" style="background:linear-gradient(90deg,#477d9c,#83c5d5)"></div></div></div>
+ <div id="quest"><small>ACTIVE QUEST</small><strong id="qtitle">A Message in the Rain</strong><p id="qdesc">Speak with Mara at the old stone bridge.</p></div>
+ <div id="boss"><span id="bossname">CAPTAIN VOSS</span><div class="stat"><div class="fill" id="bossfill"></div></div></div>
+ <div id="hint">TAP INTERACT TO CONTINUE</div>
+ <div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button class="action" id="attack">ATTACK</button><button class="action" id="interact">INTERACT</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">SPRINT</button><button class="action" id="roll">DODGE</button>
+   <button class="action" id="special">SPECIAL</button></div></div>
+ <div id="dialog"><div id="speaker">MARA · TRAVELER</div><div id="words"></div><button id="next">CONTINUE</button><div id="choices"><button class="chBtn" data-c="1">1 · GIVE THE CROWN TO CAELAN</button><button class="chBtn" data-c="2">2 · DESTROY THE CROWN</button><button class="chBtn" data-c="3">3 · LEAVE IT TO THE PEOPLE</button></div></div><div id="toast"></div>
+</div>
+<div id="credits"><div><div class="ct">SOVEREIGN STATES</div><div id="endTitle"></div><p id="endLine"></p><div class="cs">THE END</div><p>Thank you for playing.</p><div class="cm">Made by Abdiel J Reyes</div><button class="startButton" type="button" style="width:220px" onclick="location.reload()">PLAY AGAIN</button></div></div>
+<div id="rotate"><div><div class="ph">📱</div><p>Turn your phone sideways for the best experience.</p><button class="startButton secondary" type="button" style="width:220px" onclick="document.getElementById('rotate').classList.remove('on')">PLAY ANYWAY</button></div></div>
+<div id="start" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+ <div id="card">
+  <div id="eyebrow">AN OPEN-WORLD ADVENTURE</div>
+  <h1 id="gameTitle">SOVEREIGN<br>STATES</h1>
+  <div class="sub">A STORY OF LOST CROWNS</div>
+  <p>The kingdom of Veyr has fallen silent. Follow the old road, meet the people who remain, and uncover the mystery waiting beyond the river.</p>
+  <div id="startActions">
+   <button class="startButton" id="begin" type="button">BEGIN JOURNEY</button>
+   <button class="startButton secondary" id="helpToggle" type="button" aria-expanded="false">HOW TO PLAY</button>
+  </div>
+  <div id="startHelp"> <b>MOVE</b> — Use the left joystick.<br><b>LOOK</b> — Drag on the right side of the screen.<br><b>INTERACT</b> — Tap INTERACT near a character.<br><b>JUMP / SPRINT / DODGE</b> — Use the action buttons. Your sword and ATTACK button unlock during the first conversation.</div>
+  <div id="startStatus" aria-live="polite">Ready when you are.</div>
+  <div id="rotateNote">↻ BEST PLAYED IN LANDSCAPE — TURN YOUR PHONE SIDEWAYS</div>
+  <div id="credit">Made by Abdiel J Reyes</div>
+  <div id="startError" role="alert">The 3D world did not finish loading. Check your internet connection, then reload the page.</div>
+ </div>
+</div>
+<script>
+(function () {
+  const screen = document.getElementById('start');
+  const begin = document.getElementById('begin');
+  const helpToggle = document.getElementById('helpToggle');
+  const help = document.getElementById('startHelp');
+  const status = document.getElementById('startStatus');
+  const error = document.getElementById('startError');
+
+  helpToggle.addEventListener('click', function () {
+    const open = help.style.display !== 'block';
+    help.style.display = open ? 'block' : 'none';
+    helpToggle.setAttribute('aria-expanded', String(open));
+    helpToggle.textContent = open ? 'HIDE CONTROLS' : 'HOW TO PLAY';
+  });
+
+  function startGame() {
+    if (window.__sovereignStartRequested && error.style.display === 'block') {
+      window.location.reload();
+      return;
+    }
+    if (window.__sovereignStartRequested) return;
+    window.__sovereignStartRequested = true;
+    begin.disabled = true;
+    begin.textContent = 'ENTERING VEYR…';
+    status.textContent = 'Preparing your journey…';
+    screen.style.display = 'none';
+    document.getElementById('rotate').classList.add('on');
+    window.dispatchEvent(new Event('sovereign-start'));
+  }
+
+  begin.addEventListener('click', startGame);
+  begin.addEventListener('pointerup', function (event) {
+    if (event.pointerType === 'touch') {
+      event.preventDefault();
+      startGame();
+    }
+  });
+
+  window.addEventListener('error', function () {
+    if (window.__sovereignStartRequested && !document.querySelector('#game canvas')) {
+      screen.style.display = 'grid';
+      begin.disabled = false;
+      begin.textContent = 'TRY AGAIN';
+      status.style.display = 'none';
+      error.style.display = 'block';
+    }
+  });
+  window.addEventListener('unhandledrejection', function () {
+    if (window.__sovereignStartRequested && !document.querySelector('#game canvas')) {
+      screen.style.display = 'grid';
+      begin.disabled = false;
+      begin.textContent = 'TRY AGAIN';
+      status.style.display = 'none';
+      error.style.display = 'block';
+    }
+  });
+})();
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a6aa);scene.fog=new THREE.Fog(0x91a6aa,28,115);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+let renderer;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+} catch (err) {
+ const warning=document.createElement('div');
+ warning.style.cssText='position:fixed;inset:0;display:grid;place-items:center;padding:28px;background:#101820;color:#f4f0e7;font:16px/1.6 Arial;text-align:center;z-index:50';
+ warning.textContent='The 3D graphics engine could not start in this browser. Reload the page and make sure Safari is allowed to use WebGL.';
+ document.body.appendChild(warning);
+ throw err;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xd9e9f0,0x46513b,2);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe0ad,2.1);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0x52634b));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const solids=[];
+function resolve(p,r){
+ for(const c of solids){
+  if(c.m&&c.m.visible===false)continue;
+  if(c.r!==undefined){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),mn=c.r+r;if(d<mn){if(d>1e-4){p.x=c.x+dx/d*mn;p.z=c.z+dz/d*mn}else p.x+=mn}}
+  else if(c.ring){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);if(d>c.ri-r&&d<c.ro+r){if(Math.abs(Math.atan2(dx,dz))<.3)continue;const tg=d>(c.ri+c.ro)/2?c.ro+r:c.ri-r;const k=tg/(d||1);p.x=c.x+dx*k;p.z=c.z+dz*k}}
+  else{const nx=Math.max(c.x1,Math.min(p.x,c.x2)),nz=Math.max(c.z1,Math.min(p.z,c.z2));const dx=p.x-nx,dz=p.z-nz,q=dx*dx+dz*dz;
+   if(q<r*r){if(q>1e-8){const d=Math.sqrt(q);p.x=nx+dx/d*r;p.z=nz+dz/d*r}else{const l=p.x-c.x1,rr=c.x2-p.x,t=p.z-c.z1,b=c.z2-p.z,mn=Math.min(l,rr,t,b);if(mn===l)p.x=c.x1-r;else if(mn===rr)p.x=c.x2+r;else if(mn===t)p.z=c.z1-r;else p.z=c.z2+r}}}
+ }
+}
+function box(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);if(y-sy/2<.8&&sy>=1.8&&Math.min(sx,sz)>=.6)solids.push({x1:x-sx/2,x2:x+sx/2,z1:z-sz/2,z2:z+sz/2,m});return m}
+function tree(x,z,s=1){solids.push({x,z,r:.34*s});let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.23*s,2.1*s,7),mat(0x59412e));trunk.position.set(x,1.05*s,z);trunk.castShadow=true;scene.add(trunk);for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry((1.15-i*.12)*s,1),mat(i===0?0x344c38:0x405b40));crown.position.set(x,(2.2+i*.62)*s,z);crown.castShadow=true;scene.add(crown)}}
+function rock(x,z,s=1){solids.push({x,z,r:s*.8});let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x77766c));m.position.set(x,s*.5,z);m.rotation.set(.2,.7,.3);m.castShadow=true;scene.add(m);return m}
+// road and landscape
+let road=new THREE.Mesh(new THREE.PlaneGeometry(9,150),mat(0x766b59));road.rotation.x=-Math.PI/2;road.position.set(0,.025,-20);scene.add(road);
+for(let i=0;i<90;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*115;if(Math.abs(x)<7) x+=Math.sign(x||1)*10; if(Math.abs(z+20)<7&&Math.abs(x)<14)continue;if(i%4===0)rock(x,z,.5+Math.random()*.9);else tree(x,z,.65+Math.random()*.8)}
+// settlement
+for(let i=0;i<8;i++){let x=(i%4-1.5)*7-15,z=-14-Math.floor(i/4)*9;let w=4+Math.random()*1.5;box(x,1.5,z,w,3.2,4,0x887a65);let roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.1,4),mat(0x59443a));roof.position.set(x,4.1,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);box(x,1,z+2.03,1.1,2,.18,0x282b2b)}
+// River and one continuous dark-stone crossing (no loose pale slabs or posts)
+const river=new THREE.Mesh(new THREE.PlaneGeometry(24,18),mat(0x244e5d,.28));river.rotation.x=-Math.PI/2;river.position.set(0,-.035,-8.5);scene.add(river);
+const bridgeDeck=new THREE.Mesh(new THREE.BoxGeometry(5.2,.42,8.2),mat(0x4b4944));bridgeDeck.position.set(0,.12,-8.0);bridgeDeck.receiveShadow=true;bridgeDeck.castShadow=true;scene.add(bridgeDeck);
+for(let i=0;i<5;i++){const seam=box(0,.337,-4.9-i*.78,5.05,.018,.035,0x383a38);seam.castShadow=false;}
+// abandoned watchtower and ruined outpost landmark
+const towerBase=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.7,1.1,10),mat(0x625f56));towerBase.position.set(0,.55,-58);towerBase.castShadow=true;towerBase.receiveShadow=true;scene.add(towerBase);
+const towerWall=new THREE.Mesh(new THREE.CylinderGeometry(2.35,2.7,8.2,10,1,true),mat(0x777064));towerWall.position.set(0,4.6,-58);towerWall.castShadow=true;scene.add(towerWall);
+const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(3.05,2.7,10),mat(0x493b35));towerRoof.position.set(0,10,-58);towerRoof.castShadow=true;scene.add(towerRoof);
+const towerDoor=box(0,1.55,-55.28,1.25,2.8,.18,0x292b2b);solids.push({ring:true,x:0,z:-58,ri:2.1,ro:2.95});
+for(const [x,z,h] of [[-5,-55,3.4],[5,-60,4.5],[-4,-64,2.8],[4,-52,3.2]]){const pillar=box(x,h/2,z,.7,h,.7,0x68645b);pillar.rotation.z=(x<0?-.08:.08)}
+for(let i=0;i<8;i++){const rx=(Math.random()-.5)*13,rz=-58+(Math.random()-.5)*14;if(Math.abs(rx)<3.4)continue;const rubble=rock(rx,rz,.45+Math.random()*.55);rubble.material=mat(0x68665e)}
+// atmospheric details: warm village lanterns and a more layered skyline
+for(const [x,z] of [[-25,-10],[-11,-17],[-27,-25],[12,-18]]){
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.2,7),mat(0x493a2b));post.position.set(x,1.1,z);scene.add(post);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:0xffc56b}));lamp.position.set(x,2.25,z);scene.add(lamp);
+ const glow=new THREE.PointLight(0xffb65e,.55,7);glow.position.copy(lamp.position);scene.add(glow);
+}
+// Chapter II: the Hollow Keep
+for(const [x,z,sx,sz] of [[-5.5,-90,6,1.5],[5.5,-90,6,1.5],[-8,-96,1.5,12],[8,-96,1.5,12],[0,-102,16,1.5]])box(x,3,z,sx,6,sz,0x5f5c55);
+for(const x of [-8,8]){const t=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.9,9,8),mat(0x6a665d));t.position.set(x,4.5,-90);t.castShadow=true;scene.add(t)}
+box(0,.6,-99,1.8,1.2,1,0x3d3b38);
+// Hollow Keep details
+const kfloor=new THREE.Mesh(new THREE.PlaneGeometry(14.5,12),mat(0x4a4843));kfloor.rotation.x=-Math.PI/2;kfloor.position.set(0,.035,-96);kfloor.receiveShadow=true;scene.add(kfloor);
+for(const [x,z,sx,sz] of [[-5.5,-90,6,1.5],[5.5,-90,6,1.5],[-8,-96,1.5,12],[8,-96,1.5,12],[0,-102,16,1.5]]){const wide=sx>sz,n=Math.max(2,Math.round(Math.max(sx,sz)/2.2));for(let i=0;i<n;i++){const t=(i+.5)/n-.5;box(x+(wide?t*sx:0),6.45,z+(wide?0:t*sz),wide?.9:1.5,.9,wide?1.5:.9,0x6a665d)}}
+box(-2.5,2.6,-90,.9,5.2,1.8,0x6a665d);box(2.5,2.6,-90,.9,5.2,1.8,0x6a665d);box(0,5.5,-90,6,1,1.8,0x6a665d);
+for(const x of [-4,4]){box(x,.5,-93,.6,1,.6,0x2b2d30);const f=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xff9a3c}));f.position.set(x,1.25,-93);scene.add(f);box(x,3.6,-101.2,1.4,3.2,.1,0x7b2d2a)}
+box(0,1.4,-99,.5,.5,.5,0xe7b85c);
+// Chapter III: the Salt Fens
+const fen=new THREE.Mesh(new THREE.PlaneGeometry(70,36),mat(0x2f5a58,.25));fen.rotation.x=-Math.PI/2;fen.position.set(62,.03,-92);scene.add(fen);
+box(63,.08,-92,50,.16,4,0x5b4c3a);
+
+function pathSeg(x1,z1,x2,z2,w=3.4){const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz);const m=new THREE.Mesh(new THREE.BoxGeometry(L,.06,w),mat(0x9a8a68,.95));m.position.set((x1+x2)/2,.045,(z1+z2)/2);m.rotation.y=Math.atan2(-dz,dx);m.receiveShadow=true;scene.add(m)}
+pathSeg(0,-91,0,-86);pathSeg(0,-86,14,-86);pathSeg(14,-86,30,-92);pathSeg(30,-92,38,-92);
+for(const [x,z] of [[6,-84],[16,-84],[24,-90],[32,-90]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,1.8,6),mat(0x493a2b));p.position.set(x,.9,z);scene.add(p);const l=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:0xffc56b}));l.position.set(x,1.9,z);scene.add(l)}
+const walk=[[37.7,88.3,-94.3,-89.7],[26,38,-94.3,-88.5]];
+function plank(cx,cz,sx,sz){const m=box(cx,.035,cz,sx,.07,sz,0x5b4c3a);m.castShadow=false;walk.push([cx-sx/2-.3,cx+sx/2+.3,cz-sz/2-.3,cz+sz/2+.3])}
+function inFen(x,z){return x>27&&x<97&&z>-110&&z<-74&&!walk.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])}
+plank(48,-87.7,3,4.6);plank(58,-97,3,6);plank(68,-88,3,4);plank(86,-94,8,8);plank(86,-86.5,3,7);plank(74,-83,2.6,18);pathSeg(74,-74,74,-64,3);
+for(const [x,z] of [[76.2,-72],[71.8,-67]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,1.8,6),mat(0x493a2b));p.position.set(x,.9,z);scene.add(p);const l=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:0xffc56b}));l.position.set(x,1.9,z);scene.add(l)}
+const splashes=[];
+function splash(x,z,big){const r=new THREE.Mesh(new THREE.RingGeometry(.25,.4,20),new THREE.MeshBasicMaterial({color:0xd8f1f4,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,.09,z);scene.add(r);splashes.push({m:r,t:0,ring:true});for(let i=0;i<(big?10:4);i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:0xe6f6f8}));d.position.set(x,.2,z);const a=Math.random()*6.28,s=(big?1.8:1)*(.6+Math.random()*.8);scene.add(d);splashes.push({m:d,t:0,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:3+Math.random()*2.5})}}
+function updSplash(dt){for(let i=splashes.length-1;i>=0;i--){const s=splashes[i];s.t+=dt;if(s.ring){const k=Math.max(0,s.t)/.7;s.m.scale.setScalar(1+k*(s.grow||5));s.m.material.opacity=Math.max(0,.8*(1-k));if(k>=1){scene.remove(s.m);splashes.splice(i,1)}}else{s.vy-=14*dt;s.m.position.x+=s.vx*dt;s.m.position.z+=s.vz*dt;s.m.position.y+=s.vy*dt;if(s.m.position.y<.05||s.t>1){scene.remove(s.m);splashes.splice(i,1)}}}}
+// distant hills
+for(let i=0;i<18;i++){let h=12+Math.random()*17;let m=new THREE.Mesh(new THREE.ConeGeometry(10+Math.random()*9,h,7),mat(0x65766c));m.position.set((Math.random()-.5)*300,h/2-1,-135-Math.random()*40);scene.add(m)}
+for(let i=0;i<22;i++){const h=10+Math.random()*16,side=i%2?1:-1;const m=new THREE.Mesh(new THREE.ConeGeometry(9+Math.random()*8,h,7),mat(0x65766c));m.position.set(side*(125+Math.random()*60),h/2-1,-110+Math.random()*190);scene.add(m)}
+// humanoid rig
+function person(clothes,skin=0xc48f68){let g=new THREE.Group();let cloth=mat(clothes),skinmat=mat(skin),dark=mat(0x25272a);
+let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,4,8),cloth);torso.position.y=1.35;torso.castShadow=true;g.add(torso);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),skinmat);head.position.y=2.05;head.castShadow=true;g.add(head);
+let hair=new THREE.Mesh(new THREE.SphereGeometry(.3,10,7,0,Math.PI*2,0,Math.PI*.55),dark);hair.position.y=2.16;g.add(hair);
+let arms=[],legs=[];for(let side of [-1,1]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,6),cloth);arm.position.set(side*.52,1.42,0);arm.rotation.z=side*-.95;arm.castShadow=true;g.add(arm);arms.push(arm);
+let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.58,3,6),dark);leg.position.set(side*.22,.48,0);leg.castShadow=true;g.add(leg);legs.push(leg)}
+const sword=new THREE.Group();
+let blade=new THREE.Mesh(new THREE.BoxGeometry(.10,.92,.055),mat(0xb9c8cf,.28));blade.position.y=.56;sword.add(blade);
+let guardMesh=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.12),mat(0xb18a4c,.45));guardMesh.position.y=.12;sword.add(guardMesh);
+let grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.28,8),mat(0x49352b));grip.position.y=-.06;sword.add(grip);
+sword.position.set(.57,1.05,.12);sword.rotation.z=-.22;sword.visible=false;g.add(sword);
+g.userData={arms,legs,torso,head,sword};return g}
+const player=person(0x344c63,0xc58d69);player.position.set(0,0,13);scene.add(player);
+function armorize(g){const st=mat(0xaeb9c2,.22),dk=mat(0x6c7782,.3),red=mat(0x8a2f25),gold=mat(0xc8a24a,.35);const u=g.userData;
+ const plate=new THREE.Mesh(new THREE.CapsuleGeometry(.47,.55,4,8),st);plate.position.y=.02;plate.scale.set(1,1,1.08);u.torso.add(plate);
+ const tab=new THREE.Mesh(new THREE.BoxGeometry(.5,.75,.05),red);tab.position.set(0,-.1,.52);u.torso.add(tab);
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.95,.1,.8),gold);belt.position.set(0,-.22,0);u.torso.add(belt);
+ const cape=new THREE.Mesh(new THREE.BoxGeometry(.7,1.15,.05),red);cape.position.set(0,-.12,-.52);u.torso.add(cape);
+ const helm=new THREE.Mesh(new THREE.SphereGeometry(.38,14,10,0,Math.PI*2,0,Math.PI*.66),st);helm.position.y=.07;u.head.add(helm);
+ const visor=new THREE.Mesh(new THREE.BoxGeometry(.42,.07,.1),new THREE.MeshStandardMaterial({color:0x14181c}));visor.position.set(0,.04,.33);u.head.add(visor);
+ const plume=new THREE.Mesh(new THREE.BoxGeometry(.08,.3,.55),red);plume.position.set(0,.44,-.05);u.head.add(plume);
+ for(const a of u.arms){const sh=new THREE.Mesh(new THREE.SphereGeometry(.21,10,8),dk);sh.position.y=.28;a.add(sh);const gl=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),st);gl.position.y=-.34;a.add(gl)}
+ for(const l of u.legs){const gv=new THREE.Mesh(new THREE.CylinderGeometry(.2,.18,.55,8),st);gv.position.y=-.02;l.add(gv)}}
+armorize(player);
+function npc(name,clothes,x,z){let g=person(clothes,0xb98665);g.position.set(x,0,z);scene.add(g);g.userData.name=name;return g}
+const mara=npc('Mara',0x8a5540,-2,-1);mara.rotation.y=Math.PI;
+const guard=npc('Gatekeeper',0x59604b,7,-23);guard.rotation.y=-Math.PI/2;
+const wanderer=npc('Old Rowan',0x716a86,-19,-29);
+const enemies=[];
+function monster(x,z,hp=2){
+ const m=person(0x493b3c,0x88705e);m.scale.set(1.12,1.12,1.12);m.position.set(x,0,z);
+ m.userData.isMonster=true;m.userData.hp=hp;m.userData.max=hp;m.userData.attackWait=0;scene.add(m);enemies.push(m);return m;
+}
+
+const markers=[];
+function marker(x,z,color=0xe7b85c){let a=new THREE.Mesh(new THREE.RingGeometry(.55,.72,24),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));a.rotation.x=-Math.PI/2;a.position.set(x,.08,z);scene.add(a);markers.push(a);return a}
+let objective=marker(-2,-1);
+const tolle=npc('Ferryman Tolle',0x4f6770,38,-92);tolle.rotation.y=-Math.PI/2;
+const caelan=npc('Caelan',0x7d3f3a,86,-94);caelan.rotation.y=-Math.PI/2;const raft=new THREE.Group();for(let i=0;i<7;i++){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,3.8,8),mat(0x6b5236));lg.rotation.x=Math.PI/2;lg.position.set(-1.5+i*.5,.1,0);lg.castShadow=true;raft.add(lg)}
+for(const z of [-1.1,1.1]){const cb=new THREE.Mesh(new THREE.BoxGeometry(3.8,.1,.3),mat(0x4a3a28));cb.position.set(0,.33,z);raft.add(cb)}
+const mast=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,2.8,6),mat(0x4a3a28));mast.position.set(0,1.7,.2);raft.add(mast);const sail=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,.05),mat(0xd8cdb2));sail.position.set(.8,2.1,.2);raft.add(sail);
+raft.position.set(84,0,-99.9);scene.add(raft);walk.push([81.8,86.2,-102,-97.8]);
+const lanterns=[[48,-86],[58,-99],[68,-88]].map(([x,z])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,2,6),mat(0x493a2b));p.position.set(x,1,z);scene.add(p);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:0x555a5c}));lamp.position.set(x,2.1,z);scene.add(lamp);return{x,z,lit:false,lamp,ring:marker(x,z,0x83c5d5)}});
+const BEACON=[86,-84];box(BEACON[0],1.2,BEACON[1],.9,2.4,.9,0x4a3f35);
+const beaconFire=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),new THREE.MeshBasicMaterial({color:0xff9a3c}));beaconFire.position.set(BEACON[0],3,BEACON[1]);beaconFire.visible=false;scene.add(beaconFire);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,12,8),new THREE.MeshBasicMaterial({color:0xe7b85c,transparent:true,opacity:.28,depthWrite:false}));scene.add(beam);
+// Chapter IV: the Ember Gate
+const wren=npc('Scout Wren',0x5a7a52,74,-62);wren.rotation.y=Math.PI;
+const eStone=0x57524b;
+function tower(x,z,r,h){solids.push({x,z,r:r+.1});const b=new THREE.Mesh(new THREE.CylinderGeometry(r,r+.35,h,12),mat(eStone));b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const rim=new THREE.Mesh(new THREE.CylinderGeometry(r+.45,r+.45,.6,12),mat(0x6a655d));rim.position.set(x,h-.1,z);scene.add(rim);const roof=new THREE.Mesh(new THREE.ConeGeometry(r+.8,4.2,12),mat(0x6b2e28));roof.position.set(x,h+2.1,z);roof.castShadow=true;scene.add(roof)}
+function merlons(cx,cz,len,alongX,y){const n=Math.round(len/1.8);for(let i=0;i<n;i++){const t=(i+.5)/n-.5;box(cx+(alongX?t*len:0),y,cz+(alongX?0:t*len),alongX?.9:2.4,1,alongX?2.4:.9,0x6a655d)}}
+tower(62,-26,3.2,11);tower(78,-26,3.2,11);tower(58,-2,3,12);tower(82,-2,3,12);
+box(52,3.5,-26,16,7,2.2,eStone);box(88,3.5,-26,16,7,2.2,eStone);box(58,3.5,-14,2.2,7,24,eStone);box(82,3.5,-14,2.2,7,24,eStone);
+merlons(52,-26,16,true,7.5);merlons(88,-26,16,true,7.5);merlons(58,-14,20,false,7.5);merlons(82,-14,20,false,7.5);
+box(70,7.8,-26,10,2.6,3.4,0x6a655d);merlons(70,-26,10,true,9.6);
+box(70,5,-3,18,10,5,0x5a554e);const kroof=new THREE.Mesh(new THREE.ConeGeometry(13,5,4),mat(0x5e2b26));kroof.position.set(70,12.5,-3);kroof.rotation.y=Math.PI/4;kroof.castShadow=true;scene.add(kroof);
+for(const x of [64,67,70,73,76]){box(x,6,-5.55,.6,1.6,.1,0x14161a)}
+box(70,3,-5.5,3,5,.2,0x24201d);
+for(const x of [62,78]){box(x,6.5,-29.5,1.6,5,.1,0x8a2f25);box(x,6.5,-22.6,1.6,5,.1,0x8a2f25)}
+for(const x of [65.6,74.4]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.4,6),mat(0x2b2d30));p.position.set(x,1.2,-29.2);scene.add(p);const f=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),new THREE.MeshBasicMaterial({color:0xff7a2c}));f.position.set(x,2.6,-29.2);scene.add(f)}
+box(70,.045,-17,3,.06,18,0x6a655d);
+const gate=box(70,3.5,-26,11,7,.6,0x2d2a28);
+for(const x of [64,76]){box(x,.8,-23,.5,1.6,.5,0x2b2d30);const f=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xff7a2c}));f.position.set(x,1.8,-23);scene.add(f)}
+const arena=new THREE.Mesh(new THREE.PlaneGeometry(24,24),mat(0x3a3632));arena.rotation.x=-Math.PI/2;arena.position.set(70,.035,-14);arena.receiveShadow=true;scene.add(arena);
+const chains=[[61,-31],[79,-31]].map(([x,z])=>({x,z,cut:false,post:box(x,1.2,z,.7,2.4,.7,0x2b2d30),ring:marker(x,z,0xd96b3c)}));
+box(70,.7,-11,1.6,1.4,1,0x4a3f35);const sealGlow=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),new THREE.MeshBasicMaterial({color:0xe7b85c}));sealGlow.position.set(70,1.7,-11);scene.add(sealGlow);
+const dropSword=makeDiamond();dropSword.scale.setScalar(1.8);dropSword.visible=false;dropSword.position.set(70,1.3,-11);scene.add(dropSword);
+// Chapter V: the Crownhold
+const snow=new THREE.Mesh(new THREE.PlaneGeometry(76,104),mat(0xdfe7ea,.95));snow.rotation.x=-Math.PI/2;snow.position.set(-70,.03,-82);snow.receiveShadow=true;scene.add(snow);
+pathSeg(-38,-30,-50,-44);pathSeg(-50,-44,-62,-52);pathSeg(-62,-52,-70,-64);pathSeg(-70,-64,-70,-84);
+for(const [x,z,r] of [[-31,-47,.1],[-61,-34,-.12],[-47,-63,.08]]){box(x,1.2,z,3.6,2.4,3.2,0x2a2523).rotation.z=r;box(x+.6,2.7,z,.3,2,.3,0x1b1715).rotation.z=-.5}
+for(const [x,z,q] of [[-86,-56,1],[-84,-72,.8],[-52,-62,.9],[-56,-78,.7],[-45,-52,.8]])rock(x,z,q);
+for(let i=0;i<7;i++){const h=26+Math.random()*10,r=13+Math.random()*5,x=-140+i*20,z=-145-Math.random()*10;const pk=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mat(0x7a8a8e));pk.position.set(x,h/2-1,z);scene.add(pk);const cp=new THREE.Mesh(new THREE.ConeGeometry(r*.46,h*.4,7),mat(0xf2f6f7));cp.position.set(x,h*.8-1,z);scene.add(cp)}
+const fireC=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),new THREE.MeshBasicMaterial({color:0xff8a2c}));fireC.position.set(-77,.5,-62);scene.add(fireC);box(-77,.15,-62,1.4,.3,1.4,0x3a2c20);
+const ysolde=npc('Captain Ysolde',0x3f6b5a,-73,-67);
+const allies=[npc('Loyalist',0x4a6a8a,-66,-68),npc('Loyalist',0x4a6a8a,-70,-71)];allies.forEach(a=>{a.userData.sword.visible=true;a.userData.wait=0});
+const cStone=0x5d5953;
+box(-85,4,-90,10,8,2.4,cStone);box(-55,4,-90,10,8,2.4,cStone);box(-90,4,-105,2.4,8,30,cStone);box(-50,4,-105,2.4,8,30,cStone);box(-70,4,-120,40,8,2.4,cStone);
+merlons(-85,-90,10,true,8.5);merlons(-55,-90,10,true,8.5);merlons(-90,-105,26,false,8.5);merlons(-50,-105,26,false,8.5);merlons(-70,-120,38,true,8.5);
+tower(-77,-90,3,12);tower(-63,-90,3,12);tower(-90,-90,3.4,13);tower(-50,-90,3.4,13);tower(-90,-120,3.6,14);tower(-50,-120,3.6,14);
+box(-70,7.8,-90,8,2.6,3.2,0x6a655d);merlons(-70,-90,8,true,9.6);
+const cgate=box(-70,3.5,-90,8.4,7,.6,0x2d2a28);
+box(-70,8,-118,26,16,6,0x55504a);const hroof=new THREE.Mesh(new THREE.ConeGeometry(18,7,4),mat(0x5e2b26));hroof.position.set(-70,19.5,-118);hroof.rotation.y=Math.PI/4;hroof.castShadow=true;scene.add(hroof);
+for(const x of [-80,-75,-65,-60])box(x,8,-114.9,.8,2.4,.1,0x14161a);
+box(-70,3,-114.9,3.4,6,.2,0x24201d);
+box(-70,1,-111,2.2,2,1.4,0x4a3f35);box(-70,3,-112,2.4,4.4,.4,0x3d342c);box(-70,5.4,-112,2.6,.3,.5,0xc8a24a);
+for(const x of [-77,-63]){box(x,7,-86.9,1.6,5,.1,0x2b3f6b);box(x,9.7,-86.9,1.6,.3,.12,0xc8a24a)}
+for(const x of [-82,-58]){const tp=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.4,6),mat(0x2b2d30));tp.position.set(x,1.2,-86);scene.add(tp);const tf=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),new THREE.MeshBasicMaterial({color:0xff7a2c}));tf.position.set(x,2.6,-86);scene.add(tf)}
+const cyard=new THREE.Mesh(new THREE.PlaneGeometry(38,28),mat(0x3b3835));cyard.rotation.x=-Math.PI/2;cyard.position.set(-70,.04,-104);cyard.receiveShadow=true;scene.add(cyard);
+box(-70,.05,-100,3,.06,20,0x6a655d);
+const pedestals=[-75,-70,-65].map(x=>{box(x,.7,-85,1.1,1.4,1.1,0x4a4a52);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.3),new THREE.MeshBasicMaterial({color:0x555a5c}));gem.position.set(x,1.8,-85);scene.add(gem);return{x,z:-85,placed:false,gem,ring:marker(x,-85,0xe7b85c)}});
+const crown=new THREE.Group();const gMat=new THREE.MeshStandardMaterial({color:0xe7b85c,emissive:0x8a6a1c,emissiveIntensity:.7,roughness:.25,metalness:.6});const cband=new THREE.Mesh(new THREE.TorusGeometry(.5,.09,8,24),gMat);cband.rotation.x=Math.PI/2;crown.add(cband);for(let i=0;i<6;i++){const an=i/6*Math.PI*2,sp=new THREE.Mesh(new THREE.ConeGeometry(.1,.38,5),gMat);sp.position.set(Math.cos(an)*.5,.26,Math.sin(an)*.5);crown.add(sp)}crown.position.set(0,2.4,67);crown.visible=false;scene.add(crown);
+// ===== Chapter VI: the Trial Halls (an icy dungeon far to the south) =====
+const fadeWalls=[];
+function fw(x,y,z,sx,sy,sz,color){const m=box(x,y,z,sx,sy,sz,color);m.material.transparent=true;fadeWalls.push({m,x1:x-sx/2,x2:x+sx/2,z1:z-sz/2,z2:z+sz/2});return m}
+function hitSeg(ax,az,bx,bz,w){let t0=0,t1=1;const dx=bx-ax,dz=bz-az;for(const [p,q,lo,hi] of [[dx,ax,w.x1,w.x2],[dz,az,w.z1,w.z2]]){if(Math.abs(p)<1e-9){if(q<lo||q>hi)return false}else{let a=(lo-q)/p,b=(hi-q)/p;if(a>b){const t=a;a=b;b=t}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}}return true}
+const iceWall=0x8fa7b4;
+fw(-15.5,3,115,1.6,6,102,iceWall);fw(15.5,3,115,1.6,6,102,iceWall);fw(0,3,165.8,32.6,6,1.6,iceWall);fw(0,3,64.2,32.6,6,1.6,iceWall);
+const doors=[147,129,111,93].map(zd=>{fw(-8.75,3,zd,12.5,6,1.2,iceWall);fw(8.75,3,zd,12.5,6,1.2,iceWall);return box(0,2.5,zd,5,5,1,0x2f5e78)});
+const dfloor=new THREE.Mesh(new THREE.PlaneGeometry(31,102),mat(0xa9c4d0,.35));dfloor.rotation.x=-Math.PI/2;dfloor.position.set(0,.05,115);dfloor.receiveShadow=true;scene.add(dfloor);
+for(const [z,c,d] of [[156,0x5b2a2a,10],[138,0x7a4a1f,10],[120,0x3d2a5e,10],[102,0x1f5a66,10],[79,0x6a5420,14]]){const rr=new THREE.Mesh(new THREE.PlaneGeometry(14,d),mat(c));rr.rotation.x=-Math.PI/2;rr.position.set(0,.06,z);rr.receiveShadow=true;scene.add(rr)}
+for(const [x,z] of [[-9,155],[9,155],[-9,160],[9,160],[-8.5,102],[8.5,102],[-9,80],[9,80],[-9,87],[9,87]])fw(x,2.5,z,1.2,5,1.2,0xbfd2db);
+for(const z of [160,152,138,120,102,85,72])for(const x of [-14.2,14.2]){const tp=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,2.2,6),mat(0x2b2d30));tp.position.set(x,1.1,z);scene.add(tp);const tf=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),new THREE.MeshBasicMaterial({color:0x8fe8ff}));tf.position.set(x,2.4,z);scene.add(tf)}
+for(const [x,z] of [[-12,162],[12,162],[-12,68],[12,68]]){const dr=new THREE.Mesh(new THREE.SphereGeometry(1.6,8,6),mat(0xe8f2f5));dr.position.set(x,0,z);dr.scale.y=.4;scene.add(dr)}
+for(const z of [90,75])for(const x of [-14.6,14.6])box(x,4,z,.1,3.5,1.6,0x2b3f6b);
+box(0,1,67,2.2,2,1.4,0x4a5a66);box(0,3,65.9,2.4,4.4,.4,0x3d4b56);box(0,5.4,65.9,2.6,.3,.5,0xc8a24a);
+const brazs=[[-10.5,143],[10.5,143],[-10.5,133],[10.5,133]].map(([x,z])=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,1.2,8),mat(0x3a444c));b.position.set(x,.6,z);b.castShadow=true;scene.add(b);const fl=new THREE.Mesh(new THREE.ConeGeometry(.45,1.2,8),new THREE.MeshBasicMaterial({color:0xff8a2c}));fl.position.set(x,1.8,z);fl.visible=false;scene.add(fl);return{x,z,t:0,flame:fl}});
+const runes=[[-9,0xff5a5a],[-3,0x5aa0ff],[3,0x66e08a],[9,0xffd45a]].map(([x,c])=>{box(x,.9,120,1.2,1.8,1.2,0x4a5560);const dim=(((c>>16&255)>>2)<<16)|(((c>>8&255)>>2)<<8)|((c&255)>>2);const cap=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),new THREE.MeshBasicMaterial({color:dim}));cap.position.set(x,2.3,120);scene.add(cap);return{x,z:120,col:c,dim,cap}});
+const crystals=[[-12,108],[12,108],[-4,106],[4,106],[-12,96],[12,96],[-4,97],[4,97],[0,102],[0,99.5]].map(([x,z])=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.4),new THREE.MeshBasicMaterial({color:0x6fe8ff}));m.position.set(x,1.1,z);m.scale.y=1.4;m.visible=false;scene.add(m);return{x,z,m}});
+let runeSeq=[],runeIdx=0,runeState='off',runeToken=0,crystalOn=false,crystalT=45,crystalN=0,lastSec=-1;
+function goblin(x,z){const m=monster(x,z,2);m.scale.setScalar(.8);Object.assign(m.userData,{spd:2.6,dmg:5,cd:1.1});m.children[0].material.color.set(0x4e8f3a);m.children[1].material.color.set(0x6fb04a);return m}
+function ogre(x,z){const m=monster(x,z,8);m.scale.setScalar(1.7);Object.assign(m.userData,{spd:1,dmg:14,cd:1.6,rg:2.5,hr:.5});m.children[0].material.color.set(0x6b4a3a);return m}
+function openDoor(i){doors[i].visible=false;health=100;toast('The door grinds open. Your strength returns.')}
+function runeFlash(i,ms){const r=runes[i];r.cap.material.color.set(r.col);setTimeout(()=>r.cap.material.color.set(r.dim),ms)}
+function runeStart(){runeSeq=[0,1,2,3].map(()=>Math.floor(Math.random()*4));runeIdx=0;runeState='show';const tk=++runeToken;toast('Watch the runes...');let i=0;const run=()=>{if(tk!==runeToken||stage!==32)return;if(i>=runeSeq.length){runeState='input';toast('Your turn! Touch the runes in the same order.');return}runeFlash(runeSeq[i++],550);setTimeout(run,900)};setTimeout(run,1200)}
+function startChapter6(){stage=30;xLim=16;zMin=64;zMax=167;health=100;$('next').textContent='CONTINUE';$('chapter').textContent='CHAPTER VI \u00b7 THE TRIAL HALLS';
+ scene.background.set(0x0d1822);scene.fog.color.set(0x0d1822);scene.fog.near=14;scene.fog.far=62;hemi.intensity=1.2;sun.intensity=.7;
+ travelTo(0,157);objective.visible=true;objective.position.set(0,.08,150);
+ quest('The Goblin Warren','Goblins and a great beast hold the first hall. Defeat them all to open the door.');
+ for(const [x,z] of [[-8,150],[8,150],[-4,149],[4,149],[0,153]])goblin(x,z);ogre(0,151);
+ toast('CHAPTER VI \u2014 THE TRIAL HALLS')}
+function tickDungeon(dt){
+ for(const b of brazs){if(b.t>0){b.t-=dt;if(b.t<=0){b.flame.visible=false;if(stage===31)toast('A flame went out!')}}}
+ for(const c of crystals)if(c.m.visible)c.m.rotation.y+=dt*2;
+ if(stage>=30){const cx=camera.position.x,cz=camera.position.z,px=player.position.x,pz=player.position.z;for(const w of fadeWalls)w.m.material.opacity=hitSeg(cx,cz,px,pz,w)?.18:1}
+ if(stage===32&&runeState==='off'&&player.position.z<128)runeStart();
+ if(stage===33){
+  if(!crystalOn){if(player.position.z<110){crystalOn=true;crystalT=45;crystalN=0;lastSec=-1;for(const c of crystals)c.m.visible=true;goblin(-10,104);goblin(10,104);goblin(0,98);quest('Crystal Dash','Collect all 10 crystals before time runs out, while goblins harass you.');toast('Crystal Dash begins!')}}
+  else{crystalT-=dt;for(const c of crystals){if(c.m.visible&&Math.hypot(player.position.x-c.x,player.position.z-c.z)<1.3){c.m.visible=false;crystalN++}}
+   const sec=Math.ceil(crystalT);if(sec!==lastSec){lastSec=sec;quest('Crystal Dash','Crystals: '+crystalN+'/10 \u00b7 '+Math.max(0,sec)+'s left')}
+   if(crystalN>=10){stage=34;crystalOn=false;for(const e of enemies){if(!e.userData.dead){e.userData.dead=true;e.visible=false}}openDoor(3);quest('The Throne Room','The final door is open. Face the Regent.');objective.position.set(0,.08,88);toast('All crystals collected!')}
+   else if(crystalT<=0){crystalT=45;crystalN=0;lastSec=-1;for(const c of crystals)c.m.visible=true;toast('Time is up! The crystals reform.')}}
+ }
+ if(stage===34&&!dialogOpen&&player.position.z<91.5){stage=35;say('THE REGENT','So the heir\u2019s hound has survived my halls. Every name I burned, every ledger I fed to the fire, all of it brought me to this chair. The Crown is mine, and your seals will melt in my hands.')}
+}
+let keys={},joy={x:0,y:0},moving=false,sprinting=false,dialogOpen=false,stage=0,lookYaw=0,lookPitch=.25,drag=null;
+let velocityY=0,onGround=true,health=100,stamina=100,zMin=-65,xLim=48,lit=0,cuts=0,bossRef=null,inWater=false,swimT=0,specialT=0,specialCD=0,specHit=false,hasDiamond=false,zMax=48,dropPos={x:70,z:-11};
+const $=id=>document.getElementById(id);
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function quest(t,d){$('qtitle').textContent=t;$('qdesc').textContent=d}
+function say(speaker,words){dialogOpen=true;$('speaker').textContent=speaker;$('words').textContent=words;$('dialog').style.display='block'}
+function closeDialog(){dialogOpen=false;$('dialog').style.display='none'}
+$('next').onclick=()=>{closeDialog();if(stage===0){stage=1;player.userData.sword.visible=true;$('attack').classList.add('unlocked');quest('The Broken Seal','Your sword is ready. Find the gatekeeper beside the village entrance.');objective.position.set(7,.08,-23);toast('IRON SWORD ACQUIRED — ATTACK UNLOCKED')}else if(stage===1){stage=2;quest('A Name in the Ledger','Find Old Rowan near the abandoned watchtower.');objective.position.set(-19,.08,-29);toast('Quest updated: A Name in the Ledger')}else if(stage===2){stage=3;monster(-5,-42);monster(5,-46);monster(1,-54);quest('Clear the Old Road','Defeat the three creatures near the watchtower.');objective.position.set(0,.08,-47);toast('Quest updated: Clear the Old Road')}else if(stage===4){stage=5;quest('Chapter One Complete','You found the first clue. Your journey has only begun.');objective.visible=false;say('CHAPTER ONE COMPLETE','Inside the watchtower, you find a royal seal and a map marked with three hidden keeps. Someone has been erasing the kingdom’s history. Your next choice will shape who trusts you.');$('next').textContent='FINISH'}else if(stage===5){startChapter2()}else if(stage===6){stage=7;for(const [x,z] of [[-5,-94],[5,-94],[-2,-99],[3,-99]])monster(x,z,3);quest('Break the Wardens','Defeat the four Ashen Wardens inside the Hollow Keep.');objective.position.set(0,.08,-94);toast('Quest updated: Break the Wardens')}else if(stage===8){stage=9;quest('Chapter Two Complete','Caelan lives. Two hidden keeps remain.');objective.visible=false;$('next').textContent='FINISH';say('CHAPTER TWO COMPLETE','Mara reads her brother’s note twice, then folds it away. The map shows the second hidden keep far to the east, past the Salt Fens. As you leave the Hollow Keep, a horn sounds from the ridge. Someone has been watching.')}else if(stage===9){startChapter3()}else if(stage===10){stage=11;quest('Marsh Lanterns','Light the three marsh lanterns along the causeway to reveal the safe path.');objective.position.set(48,.08,-86);toast('Quest updated: Marsh Lanterns')}else if(stage===13){stage=14;quest('Light the Beacon','Light Caelan’s signal beacon on the eastern rise so his allies know the fens are free.');objective.position.set(86,.08,-84);toast('Quest updated: Light the Beacon')}else if(stage===14){stage=15;beaconFire.visible=true;quest('Chapter Three Complete','The beacon burns. The kingdom is watching.');objective.visible=false;$('next').textContent='FINISH';say('CHAPTER THREE COMPLETE','The beacon blazes over the fens. Far to the south, answering fires wake one by one on the hills. Caelan watches them and says quietly, “Now they will come for us.” The second keep waits at the Ember Gate, and the Regent has just learned your name.')}else if(stage===15){startChapter4()}else if(stage===16){stage=17;for(const [x,z] of [[64,-46],[72,-44],[80,-46],[68,-38],[76,-38]])monster(x,z,3);quest('Break the Ember Camp','Defeat the five Ember Legionnaires blocking the road to the gate.');objective.position.set(72,.08,-42);toast('Quest updated: Break the Ember Camp')}else if(stage===20){stage=21;equipDiamond();dropSword.visible=false;quest('Chapter Four Complete','Two seals found. One keep remains.');objective.visible=false;$('next').textContent='FINISH';say('CHAPTER FOUR COMPLETE','Caelan studies Voss’s orders and goes pale. The third keep, the Crownhold, lies beyond the northern ridge, and the Regent’s army is already marching toward it. You hold two seals now, and Voss’s diamond sword hums in your hand. Tap SPECIAL to unleash its Diamond Nova, then wait thirty seconds before you can use it again.');toast('DIAMOND SWORD ACQUIRED — SPECIAL UNLOCKED')}else if(stage===21){startChapter5()}else if(stage===22){stage=23;mara.position.set(-64,0,-62);caelan.position.set(-76,0,-62);quest('Rally the Loyalists','Find Captain Ysolde at the loyalist camp beneath the ridge.');objective.position.set(ysolde.position.x,.08,ysolde.position.z);toast('Quest updated: Rally the Loyalists')}else if(stage===23){stage=24;for(const [x,z] of [[-86,-80],[-54,-80],[-84,-86],[-56,-86]])monster(x,z,3);quest('Hold the Pass','The Regent’s vanguard is charging the pass. Hold the line beside the loyalists.');objective.position.set(-70,.08,-78);toast('Quest updated: Hold the Pass')}else if(stage===27){startChapter6()}else if(stage===35){stage=36;spawnBoss(0,76,{hp:24,sc:2.1,nm:'The Regent',hud:'THE REGENT',die:'The Regent falls. The Crownhold goes silent.',rg:3.1,spd:1.5,dmg:13,cd:1.3,col:0x3b3a5e});monster(-8,80,3);monster(8,80,3);quest('The Regent','Defeat the Regent in the throne room.');objective.position.set(0,.08,78);toast('Quest updated: The Regent')}else if(stage===38){showCredits()}else{closeDialog()}};
+function startChapter2(){stage=6;zMin=-104;health=100;$('next').textContent='CONTINUE';$('chapter').textContent='CHAPTER II · THE HOLLOW KEEP';quest('The Hollow Keep','Follow the map north. Mara is waiting at the keep gate.');mara.position.set(2,0,-86);mara.rotation.y=0;objective.visible=true;objective.position.set(2,.08,-86);toast('CHAPTER II — THE HOLLOW KEEP')}
+function startChapter3(){stage=10;lit=0;xLim=90;zMin=-108;health=100;$('next').textContent='CONTINUE';$('chapter').textContent='CHAPTER III · THE SALT FENS';quest('Across the Salt Fens','Follow the horn east. Find Ferryman Tolle at the fen dock.');objective.visible=true;objective.position.set(38,.08,-92);toast('CHAPTER III — THE SALT FENS')}
+function d2(x,z){return Math.hypot(player.position.x-x,player.position.z-z)}
+function startChapter4(){stage=16;health=100;$('next').textContent='CONTINUE';$('chapter').textContent='CHAPTER IV · THE EMBER GATE';quest('The Answering Fires','Follow the fires south. Find Scout Wren on the fen’s southern shore.');objective.visible=true;objective.position.set(74,.08,-62);toast('CHAPTER IV — THE EMBER GATE')}
+function spawnBoss(x,z,o){const b=monster(x,z,o.hp);b.scale.setScalar(o.sc);const u=b.userData;Object.assign(u,{boss:true,nm:o.nm,die:o.die,rg:o.rg,spd:o.spd,dmg:o.dmg,cd:o.cd,hr:.8,max:o.hp,ph:0,sx:x,sz:z,sc0:o.sc,col0:o.col,base:{rg:o.rg,spd:o.spd,dmg:o.dmg,cd:o.cd}});b.children[0].material.color.set(o.col);bossRef=b;$('bossname').textContent=o.hud;$('bossfill').style.width='100%';$('boss').style.display='block';return b}
+function makeDiamond(){const g=new THREE.Group();const bm=new THREE.MeshStandardMaterial({color:0x6fe8ff,emissive:0x1fa8c4,emissiveIntensity:.8,roughness:.15,metalness:.3});const bl=new THREE.Mesh(new THREE.BoxGeometry(.13,1.1,.06),bm);bl.position.y=.62;g.add(bl);const gd=new THREE.Mesh(new THREE.BoxGeometry(.46,.09,.12),mat(0x2b6f80,.3));gd.position.y=.12;g.add(gd);const gr=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.28,8),mat(0x1d2a33));gr.position.y=-.06;g.add(gr);return g}
+function equipDiamond(){const old=player.userData.sword;old.visible=false;const d=makeDiamond();d.position.copy(old.position);d.rotation.copy(old.rotation);player.add(d);player.userData.sword=d;hasDiamond=true;$('special').classList.add('unlocked')}
+function travelTo(x,z){player.position.set(x,0,z);player.rotation.y=Math.PI;camera.position.set(x,5.5,z+8)}
+function startChapter5(){stage=22;xLim=90;zMin=-126;health=100;$('next').textContent='CONTINUE';$('chapter').textContent='CHAPTER V \u00b7 THE CROWNHOLD';quest('The Ridge Road','Follow the road up the northern ridge. Mara and Caelan are waiting past the burned villages.');travelTo(-40,-30);mara.position.set(-62,0,-56);mara.rotation.y=0;caelan.position.set(-58,0,-56);caelan.rotation.y=0;objective.visible=true;objective.position.set(-62,.08,-56);toast('CHAPTER V \u2014 THE CROWNHOLD')}
+const endings={1:['THE HEIR\u2019S CROWN','Mara sets the Crown upon her brother\u2019s head, and the loyalists kneel. Caelan swears that no ledger in Veyr will ever be burned again. By spring, the kingdom has a king who remembers.','Long live Caelan, the Remembered.'],2:['THE LAST CROWN','You carry the Crown to the Crownhold forge and hold it in the seals\u2019 fire until the gold runs like water. Caelan watches it go, and then he smiles. No one will ever rule Veyr by a ring of metal again.','Veyr chose to remember without a crown.'],3:['THE PEOPLE\u2019S CROWN','You leave the Crown on the throne and open the gates to every village in Veyr. Ysolde\u2019s loyalists, Mara, Caelan and a thousand farmers gather beneath the broken towers and begin to argue about what comes next. It is the loudest, longest and best council the kingdom has ever held.','Veyr\u2019s story belongs to everyone who remembers it.']};
+let chosen=1;
+function choose(n){chosen=n;stage=38;$('choices').style.display='none';$('next').style.display='';$('next').textContent='CONTINUE';crown.visible=false;objective.visible=false;quest('Chapter Five Complete','The Crown has found its fate.');say(endings[n][0],endings[n][1])}
+document.querySelectorAll('.chBtn').forEach(b=>b.addEventListener('click',()=>choose(+b.dataset.c)));
+function showCredits(){$('endTitle').textContent=endings[chosen][0];$('endLine').textContent=endings[chosen][2];$('credits').style.display='grid'}
+function near(obj,dist=3.2){return player.position.distanceTo(obj.position)<dist}
+function interact(){if(dialogOpen){if(stage===37)return;$('next').click();return}if(stage===0&&near(mara)){say('MARA · TRAVELER','You made it. You still carry the royal seal I sent with my message in the rain, so keep it hidden. Men have died for it. The road ahead is dangerous. Take my iron sword. You will need it. Once you accept it, use the ATTACK button to defend yourself. Then find the gatekeeper by the village entrance.');return}
+if(stage===1&&near(guard)){say('GATEKEEPER','That seal... I was told to turn away anyone carrying it. But the old ledger keeper knows the names they tried to erase. Find Rowan by the watchtower.');return}
+if(stage===2&&near(wanderer)){say('OLD ROWAN','Caelan was no traitor. The watchtower holds the first piece of his map. But creatures have made a den on the old road. Use Mara’s sword, clear the path, then search the tower.');return}
+if(stage===4&&player.position.distanceTo(new THREE.Vector3(0,0,-48))<6){$('next').textContent='CONTINUE';say('THE WATCHTOWER','A sealed compartment opens. Inside: a royal seal, a faded map, and a warning — “The crown belongs to the people who remember.”');return}
+if(stage===6&&near(mara,4)){say('MARA · TRAVELER','You found the map. I took the river path to beat you here. Caelan was my brother, and the seal you carry was his. The Ashen Wardens hold this keep and every name it remembers. Cut through them, and I will keep watch at the gate.');return}
+if(stage===8&&player.position.distanceTo(new THREE.Vector3(0,0,-98))<5){say('THE HOLLOW KEEP','Behind the altar stone lies the Ledger of Crowns, every ruler Veyr struck from its history. Caelan’s name is written inside, and beneath it, in fresh ink: “I am alive. Find me beyond the Salt Fens.”');return}
+if(stage===10&&near(tolle,4)){say('FERRYMAN TOLLE','No ferry runs tonight. The Reeve Riders took the far dock, the same men whose horn you heard. The causeway is safe only where the marsh lanterns burn, and every one has gone dark. Light the three along the planks and I will swear you walked here alone.');return}
+if(stage===11){const L=lanterns.find(l=>!l.lit&&d2(l.x,l.z)<3.2);if(L){L.lit=true;L.lamp.material.color.set(0xffc56b);L.ring.visible=false;lit++;toast('Lantern lit ('+lit+'/3)');if(lit>=3){stage=12;for(const [x,z] of [[76,-90],[78,-98],[74,-95],[80,-92]])monster(x,z,3);quest('Hold the Causeway','Reeve Riders are charging the causeway. Defeat all four.');objective.position.set(77,.08,-94);toast('Quest updated: Hold the Causeway')}else{const N=lanterns.find(l=>!l.lit);objective.position.set(N.x,.08,N.z)}return}}
+if(stage===13&&near(caelan,4)){say('CAELAN · THE LOST HEIR','Mara’s letter reached you. Good. The Riders serve a Regent who has been burning Veyr’s ledgers page by page. The seal you carry opens the three keeps, and together they name the true heir. I was never the traitor. I am the one they cannot afford to remember. Help me send word to the old loyalists before the Regent learns where I hide.');return}
+if(stage===14&&d2(BEACON[0],BEACON[1])<4){say('THE BEACON','The beacon is cold, but the oil is fresh. When it burns, every loyalist from the fens to the Ashen Road will know the Regent’s riders have lost the causeway.');return}
+if(stage===16&&near(wren,4)){say('SCOUT WREN','Your beacon lit half the hills, but the Regent’s Ember Legion answered it too. They hold the road to the Ember Gate, the second keep, and they burn everything they cannot carry. Break their camp, and I will show you how to open the gate.');return}
+if(stage===18){const c=chains.find(c=>!c.cut&&d2(c.x,c.z)<3.4);if(c){c.cut=true;c.ring.visible=false;c.post.material.color.set(0x8a3b2c);cuts++;toast('Chain cut ('+cuts+'/2)');if(cuts>=2){stage=19;gate.visible=false;spawnBoss(70,-14,{hp:12,sc:1.9,nm:'Voss',hud:'CAPTAIN VOSS',die:'Voss falls. His guard scatters!',rg:2.9,spd:1.7,dmg:14,cd:1.2,col:0x8a2f25});quest('The Ember Captain','Captain Voss guards the gate. Defeat him.');objective.position.set(70,.08,-18);toast('The gate rises. Something huge stirs inside.')}else{const N=chains.find(c=>!c.cut);objective.position.set(N.x,.08,N.z)}return}}
+if(stage===20&&d2(dropPos.x,dropPos.z)<4){say('THE EMBER GATE','Voss’s blade lies where he fell, forged of diamond and still ringing. Beside it, on a cooling brazier, rests the second royal seal, and beneath that, Voss’s orders in the Regent’s own hand: “Burn the third keep before the heir reaches it.” Take them both.');return}
+if(stage===31){const B=brazs.find(b=>b.t<=0&&d2(b.x,b.z)<3.2);if(B){B.t=14;B.flame.visible=true;const n=brazs.filter(b=>b.t>0).length;toast('Brazier lit ('+n+'/4)');if(n>=4){stage=32;runeState='off';openDoor(1);quest('The Runestones','Watch the runes light up, then touch them in the same order.');objective.position.set(0,.08,122);toast('The flames roar! The door opens.')}return}}
+if(stage===32){const R=runes.findIndex(r=>d2(r.x,r.z)<2.8);if(R>=0){if(runeState==='input'){if(R===runeSeq[runeIdx]){runeFlash(R,350);runeIdx++;if(runeIdx>=runeSeq.length){runeState='done';stage=33;openDoor(2);quest('Crystal Dash','Enter the next chamber and collect all 10 crystals.');objective.position.set(0,.08,102);toast('The runes sing. The door opens.')}else toast('Correct! ('+runeIdx+'/'+runeSeq.length+')')}else{runeState='show';runeToken++;toast('Wrong rune! Watch again.');setTimeout(runeStart,1000)}}else toast('Wait for the runes to finish.');return}}
+if(stage===22&&near(mara,4)){say('MARA · TRAVELER','Those burned villages are the Regent’s work. His army is marching for the Crownhold, and he means to burn it before Caelan can reach it. Your beacon was seen across the hills, though. Find Captain Ysolde at the loyalist camp below. She has been waiting for a sign.');return}
+if(stage===23&&near(ysolde,4)){say('CAPTAIN YSOLDE','Every village from the fens to the ridge saw your beacon. Most of the old garrison is dead, but I have two soldiers who still remember their oaths, and they will stand with you. The Regent’s vanguard is coming up the pass. Ready yourselves.');return}
+if(stage===26){const P=pedestals.find(p=>!p.placed&&d2(p.x,p.z)<3.2);if(P){P.placed=true;P.ring.visible=false;P.gem.material.color.set(0xe7b85c);const n=pedestals.filter(p=>p.placed).length;toast(n<3?'Seal placed ('+n+'/3)':'Caelan’s signet placed (3/3)');if(n>=3){stage=27;cgate.visible=false;objective.visible=false;quest('Chapter Five Complete','The Crownhold gate stands open.');$('next').textContent='FINISH';say('CHAPTER FIVE COMPLETE','The three seals blaze, and the Crownhold gate groans open. Beyond it, a stair winds down into the old trial halls where the heirs of Veyr once earned the Crown. Caelan grips your shoulder. \u201cEvery heir had to pass these halls. So must you.\u201d')}else{const N=pedestals.find(p=>!p.placed);objective.position.set(N.x,.08,N.z)}return}}
+if(stage===37&&d2(0,67)<4){say('THE CROWN OF VEYR','The Regent’s crown rests on the throne, warm and heavy with every name he tried to erase. Every road in the kingdom has led to this choice. What will you do with it?');$('next').style.display='none';$('choices').style.display='block';return}
+toast('Move closer to a character or marked location.')}
+$('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){velocityY=7.2;onGround=false}});
+$('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true});$('sprint').addEventListener('pointerup',()=>sprinting=false);$('sprint').addEventListener('pointerleave',()=>sprinting=false);$('sprint').addEventListener('pointercancel',()=>sprinting=false);
+$('roll').addEventListener('pointerdown',e=>{e.preventDefault();let dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addScaledVector(dir,2.1);toast('Quick dodge')});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Space'&&onGround){velocityY=7.2;onGround=false}if(e.code==='ShiftLeft')sprinting=true});
+window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft')sprinting=false});
+// Sword combat: simple, readable hit checks with no graphic effects.
+let attackCooldown=0,playerInvulnerable=0,swingT=0,hitPending=false;
+function attack(){
+ if(dialogOpen||specialT>0)return;
+ if(!player.userData.sword.visible){toast('Mara must give you a sword first.');return}
+ if(attackCooldown>0)return;
+ attackCooldown=.55;swingT=.001;hitPending=true;
+}
+function doHit(){
+ let target=null,best=3.15;
+ for(const e of enemies){if(e.userData.dead)continue;const d=player.position.distanceTo(e.position)-(e.userData.hr||0);if(d<best){best=d;target=e}}
+ if(target)hurt(target,hasDiamond?2:1,1.15,false);else toast('No creature in sword range.');
+}
+function bossPhase(b){const u=b.userData;
+ if(u.nm==='Voss'){for(const o of [[-3,2],[3,2]])monster(b.position.x+o[0],b.position.z+o[1],2);setTimeout(()=>toast('Voss calls his Ember Guard!'),400)}
+ else{b.scale.setScalar(2.7);b.children[0].material.color.set(0xc8a24a);u.spd=2.3;u.dmg=18;u.rg=3.6;u.cd=1;for(const o of [[-5,3],[5,3]])monster(b.position.x+o[0],b.position.z+o[1],2);setTimeout(()=>toast('The Regent dons the Crown!'),400)}
+}
+function hurt(e,amt,kb,quiet){
+ const u=e.userData;u.hp-=amt;
+ if(u.boss&&!u.ph&&u.hp>0&&u.hp<=u.max/2){u.ph=1;bossPhase(e)}
+ const dir=e.position.clone().sub(player.position);dir.y=0;if(dir.lengthSq()>0)dir.normalize();
+ e.position.addScaledVector(dir,u.boss?kb*.25:kb);
+ if(!quiet)toast(u.hp<=0?'Creature defeated':'Sword hit!');
+ if(u.hp<=0){e.visible=false;u.dead=true;if(u.boss){for(const o of enemies){if(!o.userData.dead){o.userData.dead=true;o.visible=false}}setTimeout(()=>toast(u.die),300)}}
+ checkClear();
+}
+function checkClear(){
+ if(enemies.some(e=>!e.userData.dead))return;
+ if(stage===3){stage=4;quest('The Road Beyond','The road is clear. Reach the abandoned watchtower.');objective.position.set(0,.08,-48);toast('All creatures defeated \u2014 the watchtower is open.')}
+ else if(stage===7){stage=8;quest('The Hollow Throne','The wardens have fallen. Enter the keep and search the altar.');objective.position.set(0,.08,-98);toast('The wardens have fallen.')}
+ else if(stage===12){stage=13;quest('The Hidden Camp','The causeway is clear. Find Caelan at the camp on the eastern shore.');objective.position.set(84,.08,-94);toast('The Reeve Riders have fallen.')}
+ else if(stage===17){stage=18;quest('Cut the Gate Chains','Two iron chains hold the Ember Gate shut. Cut both.');objective.position.set(61,.08,-31);toast('The camp is broken.')}
+ else if(stage===19){stage=20;dropPos={x:bossRef.position.x,z:bossRef.position.z};dropSword.position.x=dropPos.x;dropSword.position.z=dropPos.z;dropSword.visible=true;quest('Claim the Second Seal','Voss has fallen. Take the second seal and the sword he dropped.');objective.position.set(dropPos.x,.08,dropPos.z);toast('Captain Voss is defeated!')}
+ else if(stage===24){stage=25;for(const [x,z] of [[-86,-82],[-54,-82],[-80,-88],[-60,-88]])monster(x,z,3);const m=monster(-70,-86,6);m.scale.setScalar(1.45);Object.assign(m.userData,{dmg:12,spd:1.1});quest('Hold the Pass','A second wave is charging, led by a brute. Hold the line.');toast('Second wave incoming!')}
+ else if(stage===25){stage=26;quest('The Crownhold','The pass is held. Place the three seals on the pedestals at the Crownhold gate.');objective.position.set(-75,.08,-85);toast('The pass is held!')}
+ else if(stage===30){stage=31;openDoor(0);quest('Trial of Flame','Light all four braziers at once. Each flame burns for only 14 seconds.');objective.position.set(0,.08,138);toast('The beasts are slain!')}
+ else if(stage===36){stage=37;crown.visible=true;quest('The Last Choice','The Regent has fallen. Decide the fate of the Crown.');objective.position.set(0,.08,69);toast('The Regent has fallen!')}
+}
+function nova(x,z){
+ for(let i=0;i<2;i++){const r=new THREE.Mesh(new THREE.RingGeometry(.45,.7,32),new THREE.MeshBasicMaterial({color:i?0xffffff:0x6fe8ff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,.12+i*.02,z);scene.add(r);splashes.push({m:r,t:-i*.12,ring:true,grow:i?9:12})}
+ for(let i=0;i<18;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),new THREE.MeshBasicMaterial({color:0x9ff4ff}));d.position.set(x,.6,z);const a=i/18*6.28,sp=4+Math.random()*2;scene.add(d);splashes.push({m:d,t:0,vx:Math.cos(a)*sp,vz:Math.sin(a)*sp,vy:2+Math.random()*2})}
+}
+function special(){if(dialogOpen||!hasDiamond||specialCD>0||specialT>0)return;specialCD=30;specialT=.001;specHit=false;swingT=0;hitPending=false}
+function doSpecial(){nova(player.position.x,player.position.z);const hits=enemies.filter(e=>!e.userData.dead&&e.position.distanceTo(player.position)<7.5+(e.userData.hr||0));for(const e of hits)hurt(e,4,2.6,true);toast(hits.length?'DIAMOND NOVA!':'Diamond Nova \u2014 no foes in range')}
+$('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+$('special').addEventListener('pointerdown',e=>{e.preventDefault();special()});
+window.addEventListener('keydown',e=>{if(e.code==='KeyF'||e.code==='KeyJ')attack();if(e.code==='KeyQ')special()});
+function updateEnemies(dt){
+ for(const e of enemies){const u=e.userData;if(u.dead)continue;
+  const d=e.position.distanceTo(player.position),rg=u.rg||1.7;
+  if(d<13&&d>rg&&!dialogOpen){const dir=player.position.clone().sub(e.position);dir.y=0;dir.normalize();e.position.addScaledVector(dir,dt*(u.spd||1.25));resolve(e.position,.5*e.scale.x);e.rotation.y=Math.atan2(dir.x,dir.z)}
+  else if(d<=rg&&!dialogOpen){u.attackWait-=dt;if(u.attackWait<=0&&playerInvulnerable<=0){health=Math.max(0,health-(u.dmg||8));playerInvulnerable=1;u.attackWait=u.cd||1.5;toast(u.boss?u.nm+' strikes you!':'A creature struck you!')}}
+ }
+}
+function updateAllies(dt){
+ if(stage<24||stage>27)return;
+ for(const a of allies){const au=a.userData;let t=null,bd=14;
+  for(const e of enemies){if(e.userData.dead)continue;const d=a.position.distanceTo(e.position);if(d<bd){bd=d;t=e}}
+  au.arms[1].rotation.x=THREE.MathUtils.damp(au.arms[1].rotation.x,0,8,dt);
+  if(t){const dir=t.position.clone().sub(a.position);dir.y=0;const d=dir.length();if(d>0)dir.normalize();a.rotation.y=Math.atan2(dir.x,dir.z);
+   if(d>1.9){a.position.addScaledVector(dir,dt*3.4);resolve(a.position,.5)}else{au.wait-=dt;if(au.wait<=0){au.wait=1.1;au.arms[1].rotation.x=-1.4;hurt(t,1,.4,true)}}}
+  else{const dir=player.position.clone().sub(a.position);dir.y=0;const d=dir.length();if(d>5){dir.normalize();a.position.addScaledVector(dir,dt*3.2);resolve(a.position,.5);a.rotation.y=Math.atan2(dir.x,dir.z)}}
+ }
+}
+function tickSpecial(dt){if(!hasDiamond)return;const b=$('special');if(specialCD>0)specialCD=Math.max(0,specialCD-dt);b.textContent=specialCD>0?Math.ceil(specialCD)+'s':'SPECIAL';b.classList.toggle('cool',specialCD>0)}
+// joystick with pointer capture; prevents iPad page gestures
+const stick=$('stick'),nub=$('nub');let stickId=null;
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;try{stick.setPointerCapture(stickId)}catch(_){}moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId){e.preventDefault();moveStick(e)}},{passive:false});
+function moveStick(e){const r=stick.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=Math.max(1,(Math.min(r.width,r.height)-48)/2);const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}const dead=5;joy.x=Math.abs(dx)<dead?0:THREE.MathUtils.clamp(dx/max,-1,1);joy.y=Math.abs(dy)<dead?0:THREE.MathUtils.clamp(dy/max,-1,1);nub.style.transform=`translate(${dx}px,${dy}px)`;}
+function resetStick(){stickId=null;joy.x=joy.y=0;nub.style.transform='translate(0px,0px)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);
+// drag right half to rotate camera, with no pointer lock required
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42 && e.target===renderer.domElement){drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){let dx=e.clientX-drag.x,dy=e.clientY-drag.y;lookYaw-=dx*.006;lookPitch=THREE.MathUtils.clamp(lookPitch+dy*.003,-.05,.65);drag.x=e.clientX;drag.y=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+const clock=new THREE.Clock();let walkTime=0;
+function update(dt){attackCooldown=Math.max(0,attackCooldown-dt);playerInvulnerable=Math.max(0,playerInvulnerable-dt);updateEnemies(dt);let ix=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=joy.y+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+let inputLen=Math.hypot(ix,iz);if(inputLen>1){ix/=inputLen;iz/=inputLen}
+// Convert stick input into camera-relative world movement.
+let forward=new THREE.Vector3(-Math.sin(lookYaw),0,-Math.cos(lookYaw));
+let right=new THREE.Vector3(Math.cos(lookYaw),0,-Math.sin(lookYaw));
+let v=right.multiplyScalar(ix).add(forward.multiplyScalar(-iz));let movingNow=v.lengthSq()>.02&&!dialogOpen&&specialT<=0;
+let speed=(sprinting&&stamina>1?8.2:4.6)*(inWater?.55:1);if(sprinting&&movingNow)stamina=Math.max(0,stamina-24*dt);else stamina=Math.min(100,stamina+13*dt);
+if(movingNow){let angle=Math.atan2(v.x,v.z);player.rotation.y=angle;player.position.addScaledVector(v,speed*dt);walkTime+=dt*speed;let swing=Math.sin(walkTime*1.8)*.65;player.userData.legs[0].rotation.x=swing;player.userData.legs[1].rotation.x=-swing;player.userData.arms[0].rotation.x=-swing*.65;player.userData.arms[1].rotation.x=swing*.65}else{player.userData.legs.forEach(x=>x.rotation.x=THREE.MathUtils.damp(x.rotation.x,0,8,dt));player.userData.arms.forEach(x=>x.rotation.x=THREE.MathUtils.damp(x.rotation.x,0,8,dt))}
+const wasW=inWater;inWater=inFen(player.position.x,player.position.z)&&player.position.y<.9;
+velocityY-=18*dt;player.position.y+=velocityY*dt;
+const fl=inWater?-.55+Math.sin(clock.elapsedTime*3)*.04:0;
+if(player.position.y<fl){player.position.y=inWater?fl:Math.min(0,player.position.y+dt*3);velocityY=0;onGround=true}
+if(wasW!==inWater)splash(player.position.x,player.position.z,true);
+if(inWater&&movingNow){stamina=Math.max(0,stamina-6*dt);swimT-=dt;if(swimT<=0){swimT=.3;splash(player.position.x,player.position.z,false)}}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-xLim,xLim);player.position.z=THREE.MathUtils.clamp(player.position.z,zMin,zMax);resolve(player.position,.5);
+let target=new THREE.Vector3(player.position.x,player.position.y+1.25,player.position.z);
+let offset=new THREE.Vector3(Math.sin(lookYaw)*8,4.1+lookPitch*5,Math.cos(lookYaw)*8);
+camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+{const sw=player.userData.sword,a1=player.userData.arms[1],tr=player.userData.torso;
+ if(specialT>0){specialT+=dt;const p=specialT/.8;player.rotation.y+=dt*7.85;sw.rotation.x=0;sw.rotation.z=-1.5;a1.rotation.x=-1.3;tr.rotation.y=0;if(!specHit&&p>=.35){specHit=true;doSpecial()}if(p>=1)specialT=0}else if(swingT>0){swingT+=dt;const p=swingT/.45,e=t=>t*t*(3-2*t);let k;
+  if(p<.3)k=-e(p/.3);else if(p<.55)k=-1+2.3*e((p-.3)/.25);else if(p<1)k=1.3*(1-e((p-.55)/.45));else{k=0;swingT=0}
+  if(hitPending&&p>=.42){hitPending=false;doHit()}
+  if(p>.3&&p<.55)player.position.addScaledVector(new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y)),5*dt);
+  sw.rotation.x=k*1.25;sw.rotation.z=-.22+k*.55;a1.rotation.x=-k*.95;tr.rotation.y=-k*.4;
+ }else{sw.rotation.x=THREE.MathUtils.damp(sw.rotation.x,0,9,dt);sw.rotation.z=THREE.MathUtils.damp(sw.rotation.z,-.22,9,dt);tr.rotation.y=THREE.MathUtils.damp(tr.rotation.y,0,9,dt)}}
+if(bossRef){$('bossfill').style.width=Math.max(0,bossRef.userData.hp/bossRef.userData.max*100)+'%';if(bossRef.userData.dead)$('boss').style.display='none'}
+if(health<=0&&(stage===19||(stage>=30&&stage<=36))){health=100;const b=bossRef;if((stage===19||stage===36)&&b&&!b.userData.dead){const u=b.userData;u.hp=u.max;u.ph=0;Object.assign(u,u.base);b.scale.setScalar(u.sc0);b.children[0].material.color.set(u.col0);b.position.set(u.sx,0,u.sz)}const rz={30:157,31:145,32:127,33:109,34:91,35:91,36:91};player.position.set(stage===19?70:0,0,stage===19?-33:rz[stage]);toast('You fell. Catch your breath and try again!')}
+$('health').style.width=health+'%';$('stamina').style.width=stamina+'%';
+let nearAny=near(mara)||near(guard)||near(wanderer)||(stage===3&&player.position.distanceTo(new THREE.Vector3(0,0,-48))<5)||(stage===8&&player.position.distanceTo(new THREE.Vector3(0,0,-98))<5)||(stage===10&&near(tolle,4))||(stage===11&&lanterns.some(l=>!l.lit&&d2(l.x,l.z)<3.2))||(stage===13&&near(caelan,4))||(stage===14&&d2(BEACON[0],BEACON[1])<4)||(stage===16&&near(wren,4))||(stage===18&&chains.some(c=>!c.cut&&d2(c.x,c.z)<3.4))||(stage===20&&d2(dropPos.x,dropPos.z)<4)||(stage===22&&near(mara,4))||(stage===23&&near(ysolde,4))||(stage===26&&pedestals.some(p=>!p.placed&&d2(p.x,p.z)<3.2))||(stage===37&&d2(0,67)<4)||(stage===31&&brazs.some(b=>b.t<=0&&d2(b.x,b.z)<3.2))||(stage===32&&runes.some(r=>d2(r.x,r.z)<2.8));
+$('hint').style.display=nearAny&&!dialogOpen?'block':'none';
+objective.rotation.z+=dt*.7;beam.position.set(objective.position.x,6,objective.position.z);beam.visible=objective.visible;updSplash(dt);updateAllies(dt);tickSpecial(dt);tickDungeon(dt);dropSword.rotation.y+=dt*1.6;dropSword.position.y=1.3+Math.sin(clock.elapsedTime*2.5)*.15;crown.rotation.y+=dt;crown.position.y=2.4+Math.sin(clock.elapsedTime*2)*.1;raft.rotation.z=Math.sin(clock.elapsedTime*1.4)*.025;raft.rotation.x=Math.sin(clock.elapsedTime*1.1)*.02;
+}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
+camera.position.set(0,5,22);camera.lookAt(0,1,10);animate();
+function beginJourney(){
+  quest('A Message in the Rain','Find Mara beside the river crossing and speak with her.');
+  objective.position.set(-2,.08,-1);
+  toast('Find Mara — she has something for you.');
+}
+window.addEventListener('sovereign-start', beginJourney);
+if(window.__sovereignStartRequested) beginJourney();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
