@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Sovereign States — Open World Prototype</title>
+<style>
+:root{--gold:#e7b85b;--panel:rgba(8,15,22,.82);--line:rgba(231,184,91,.48);--text:#f5f0e5}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b20;color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#topbar{position:fixed;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
+.brand,.hud,.message,.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(9px);border-radius:13px;box-shadow:0 5px 24px #0005}
+.brand{padding:9px 12px;letter-spacing:.12em;font-weight:800;font-size:12px;color:var(--gold)}.brand small{display:block;color:#c7c2b5;letter-spacing:.04em;font-weight:500;font-size:9px;margin-top:3px}
+.hud{padding:8px 10px;min-width:135px;font-size:10px}.stat{display:flex;align-items:center;gap:6px;margin:3px 0}.bar{height:6px;background:#34404a;border-radius:8px;overflow:hidden;flex:1}.fill{height:100%;width:100%;background:#c75c51}.fill.stamina{background:#d8b65d}.fill.xp{background:#65a6a0}
+#location{position:fixed;top:92px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;color:#fff;text-shadow:0 2px 5px #000;pointer-events:none}
+#message{position:fixed;top:125px;left:50%;transform:translateX(-50%);padding:9px 13px;max-width:85vw;text-align:center;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+#controls{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#17232b99;border:1px solid #e7b85b88;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;left:37px;top:37px;border-radius:50%;background:#e7b85b99;border:2px solid #f7d88c;box-shadow:0 2px 14px #0008}
+.actions{position:absolute;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,66px);gap:10px;pointer-events:auto}
+.action{width:66px;height:66px;border-radius:50%;border:1px solid #e7b85b99;background:#101b23d9;color:#fff;font-weight:700;font-size:10px;touch-action:none}
+.action.primary{background:#6c342ddd;border-color:#f2c56d}.action:active{transform:scale(.94);background:#98633b}
+#hint{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:9px;color:#e9e0cf99;white-space:nowrap;pointer-events:none}
+#panel{position:fixed;display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,390px);padding:18px;pointer-events:auto}
+#panel h2{margin:0 0 8px;color:var(--gold);font-size:19px}#panel p{font-size:13px;line-height:1.5;color:#e1ddd4}
+#panel button{background:#8a5c2d;color:white;border:1px solid var(--gold);padding:10px 15px;border-radius:9px;font-weight:700}
+#help{position:fixed;right:12px;top:90px;padding:7px 9px;font-size:10px;pointer-events:auto}
+@media(min-width:850px){#stick{left:35px;bottom:35px}.actions{right:35px;bottom:35px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="topbar">
+  <div class="brand">SOVEREIGN STATES<small>FRONTIER BUILD • PROTOTYPE 0.1</small></div>
+  <div class="hud">
+    <div class="stat">HEALTH <div class="bar"><div class="fill" id="healthFill"></div></div></div>
+    <div class="stat">STAMINA <div class="bar"><div class="fill stamina" id="staminaFill"></div></div></div>
+    <div class="stat">RENOWN <b id="xp">0</b></div>
+    <div class="stat">COINS <b id="coins">25</b></div>
+  </div>
+</div>
+<div id="location">THE WESTERN FRONTIER</div>
+<div id="message" class="message"></div>
+<div id="controls">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="actions">
+    <button class="action primary" id="attack">ATTACK</button>
+    <button class="action" id="dodge">DODGE</button>
+    <button class="action" id="interact">INTERACT</button>
+    <button class="action" id="run">SPRINT</button>
+  </div>
+  <div id="hint">MOVE • ATTACK • EXPLORE • INTERACT</div>
+</div>
+<button id="help" class="action" style="width:auto;height:auto;border-radius:9px;padding:8px 10px">PAUSE / INFO</button>
+<div id="panel" class="panel">
+  <h2>Sovereign States</h2>
+  <p>This is an early playable world prototype. Explore the frontier, approach a settlement, and test the combat controls. More regions, quests, character creation, and progression systems can be added to this foundation.</p>
+  <p><b>Controls:</b> left joystick to move; Attack to swing; Dodge to evade; Sprint to run; Interact near a settlement or character.</p>
+  <button id="resume">RETURN TO GAME</button>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bb6c2);
+scene.fog=new THREE.Fog(0x9bb6c2,75,250);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+root.appendChild(renderer.domElement);
+
+const hemi=new THREE.HemisphereLight(0xc8e0ee,0x51432e,1.35);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe0ae,2.1);sun.position.set(-55,90,35);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const groundMat=mat(0x64734d),wood=mat(0x68472f),roof=mat(0x493a32),stone=mat(0x77766c),leaf=mat(0x304d36),darkLeaf=mat(0x203b30);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+// Low rolling terrain gives the prototype a varied horizon without expensive geometry.
+function hill(x,z,sx,sy,sz,color=0x69775a){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(color));
+ m.position.set(x,sy*.45,z);m.scale.set(sx,sy,sz);m.receiveShadow=true;m.castShadow=true;scene.add(m);return m;
+}
+for(let i=0;i<34;i++){const a=i/34*Math.PI*2,r=135+(i%4)*9;hill(Math.cos(a)*r,Math.sin(a)*r,18+(i%5)*5,16+(i%4)*6,22+(i%3)*7,i%3?0x69775a:0x777a70)}
+// Distant mountain ridge
+for(let i=0;i<15;i++)hill(-115+i*17, -155-(i%3)*9,19,35+(i%4)*10,27,0x68747a);
+
+const colliders=[];
+function building(x,z,w=12,d=10){
+ const g=new THREE.Group();
+ const base=new THREE.Mesh(new THREE.BoxGeometry(w,5,d),wood);base.position.y=2.5;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ const r=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,5,4),roof);r.position.y=7;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.6,2.8,.18),mat(0x30251d));door.position.set(0,1.4,d/2+.1);g.add(door);
+ g.position.set(x,0,z);scene.add(g);colliders.push({x,z,r:Math.max(w,d)*.55});return g;
+}
+function tree(x,z,s=1){
+ const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35*s,.55*s,4*s,7),wood);trunk.position.y=2*s;trunk.castShadow=true;g.add(trunk);
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(2.5*s,6*s,7),Math.random()>.5?leaf:darkLeaf);crown.position.y=6*s;crown.castShadow=true;g.add(crown);g.position.set(x,0,z);scene.add(g);return g;
+}
+function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s*1.5,0),stone);m.position.set(x,s*.8,z);m.scale.y=.8;m.castShadow=true;scene.add(m)}
+// Main settlement
+for(const [x,z,w,d] of [[-22,-15,13,10],[-3,-20,11,9],[18,-15,14,11],[-25,8,10,9],[1,13,12,10],[25,10,10,9],[0,35,15,11]])building(x,z,w,d);
+// Roads
+const road=new THREE.Mesh(new THREE.PlaneGeometry(18,125),mat(0x756b58));road.rotation.x=-Math.PI/2;road.position.set(0,.025,18);scene.add(road);
+const road2=new THREE.Mesh(new THREE.PlaneGeometry(100,13),mat(0x756b58));road2.rotation.x=-Math.PI/2;road2.position.set(0,.03,-3);scene.add(road2);
+// Forests, rocks and scattered landmarks
+for(let i=0;i<115;i++){let x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;if(Math.abs(x)<38&&Math.abs(z)<48)continue;tree(x,z,.65+Math.random()*.8)}
+for(let i=0;i<40;i++){let x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;rock(x,z,.5+Math.random()*1.2)}
+// Ancient stone circle
+for(let i=0;i<9;i++){let a=i/9*Math.PI*2;let p=new THREE.Mesh(new THREE.BoxGeometry(2,7,1.4),stone);p.position.set(72+Math.cos(a)*13,3.5,70+Math.sin(a)*13);p.rotation.y=-a;p.castShadow=true;scene.add(p)}
+const marker=new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,24),mat(0xe5b65a));marker.rotation.x=Math.PI/2;marker.position.set(0,.16,0);scene.add(marker);
+
+// Player character: simple stylized placeholder rig.
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.65,1.15,4,8),mat(0x344c5b));body.position.y=1.45;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.43,12,10),mat(0xc79b75));head.position.y=2.55;head.castShadow=true;player.add(head);
+const cape=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.35,.12),mat(0x572e2d));cape.position.set(0,1.45,-.48);player.add(cape);
+const sword=new THREE.Mesh(new THREE.BoxGeometry(.13,1.55,.18),mat(0xc5cbd0));sword.position.set(.75,1.3,.15);sword.rotation.z=-.25;player.add(sword);
+player.position.set(0,0,5);scene.add(player);
+
+// NPCs and enemies
+const actors=[];
+function makeActor(x,z,kind='villager'){
+ const group=new THREE.Group(),isEnemy=kind==='enemy';
+ const color=isEnemy?0x8a3830:0x8a7650;
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,3,7),mat(color));torso.position.y=1.25;torso.castShadow=true;group.add(torso);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),mat(isEnemy?0x99745e:0xc69b78));face.position.y=2.15;group.add(face);
+ if(isEnemy){const blade=new THREE.Mesh(new THREE.BoxGeometry(.12,1.1,.13),mat(0xb9bec0));blade.position.set(.65,1.1,0);group.add(blade)}
+ group.position.set(x,0,z);scene.add(group);
+ actors.push({group,kind,hp:isEnemy?3:1,alive:true,phase:Math.random()*6.28,home:new THREE.Vector3(x,0,z),cooldown:0});
+}
+makeActor(7,2,'villager');makeActor(-12,3,'villager');makeActor(29,0,'villager');makeActor(55,35,'villager');
+makeActor(43,15,'enemy');makeActor(53,22,'enemy');makeActor(-48,38,'enemy');makeActor(70,62,'enemy');
+
+let health=100,stamina=100,xp=0,coins=25,dayTime=0,weather=0,attackTimer=0,attackCooldown=0;
+const clock=new THREE.Clock();
+const input={x:0,y:0,sprint:false};
+let joystickPointer=null,joyCenter={x:0,y:0};
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+function joyStart(e){e.preventDefault();joystickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();joyCenter={x:r.left+r.width/2,y:r.top+r.height/2};joyMove(e)}
+function joyMove(e){if(joystickPointer!==e.pointerId)return;const dx=e.clientX-joyCenter.x,dy=e.clientY-joyCenter.y,max=39,len=Math.hypot(dx,dy)||1,k=Math.min(1,max/len);input.x=dx/len*k;input.y=dy/len*k;knob.style.transform=`translate(${input.x*max}px,${input.y*max}px)`}
+function joyEnd(e){if(joystickPointer!==e.pointerId)return;joystickPointer=null;input.x=0;input.y=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerdown',joyStart);stick.addEventListener('pointermove',joyMove);stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);
+document.getElementById('run').addEventListener('pointerdown',e=>{e.preventDefault();input.sprint=true});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('run').addEventListener(ev,()=>input.sprint=false));
+function toast(text){const el=document.getElementById('message');el.textContent=text;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,2100)}
+function updateHud(){document.getElementById('healthFill').style.width=health+'%';document.getElementById('staminaFill').style.width=stamina+'%';document.getElementById('xp').textContent=xp;document.getElementById('coins').textContent=coins}
+function attack(){
+ if(attackCooldown>0)return;attackCooldown=.55;attackTimer=.28;
+ let target=null,best=4.2;
+ for(const a of actors){if(!a.alive||a.kind!=='enemy')continue;const d=player.position.distanceTo(a.group.position);if(d<best){best=d;target=a}}
+ if(target){target.hp--;toast(target.hp<=0?'Enemy defeated • +10 renown':'Hit confirmed');if(target.hp<=0){target.alive=false;target.group.visible=false;xp+=10;coins+=5;updateHud()}}
+ else toast('Sword swing');
+}
+function dodge(){if(stamina<22){toast('Not enough stamina');return}stamina-=22;const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addScaledVector(dir, -3.2);toast('Quick dodge');updateHud()}
+function interact(){
+ let nearest=null,dist=5;
+ for(const a of actors){if(!a.alive)continue;const d=player.position.distanceTo(a.group.position);if(d<dist){dist=d;nearest=a}}
+ if(nearest&&nearest.kind==='villager'){toast('Frontier resident: “The old stones to the east hide a forgotten path.”');xp+=1;updateHud();return}
+ if(player.position.distanceTo(new THREE.Vector3(0,0,0))<9){toast('Frontier settlement • A place to rest, trade, and gather rumors.');coins+=1;updateHud();return}
+ if(player.position.distanceTo(new THREE.Vector3(72,0,70))<20){toast('Ancient stone circle • The ruins hum with forgotten power.');xp+=2;updateHud();return}
+ toast('Nothing to interact with nearby');
+}
+document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+document.getElementById('dodge').addEventListener('pointerdown',e=>{e.preventDefault();dodge()});
+document.getElementById('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+document.getElementById('help').onclick=()=>document.getElementById('panel').style.display='block';
+document.getElementById('resume').onclick=()=>document.getElementById('panel').style.display='none';
+addEventListener('keydown',e=>{if(e.key===' '||e.key.toLowerCase()==='j')attack();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='shift')input.sprint=true});
+addEventListener('keyup',e=>{if(e.key.toLowerCase()==='shift')input.sprint=false});
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ dayTime+=dt*.018;
+ const sunAngle=dayTime%(Math.PI*2),sunY=Math.sin(sunAngle);
+ sun.position.set(Math.cos(sunAngle)*90,Math.max(12,sunY*95),35);
+ const daylight=THREE.MathUtils.clamp((sunY+.15)*1.2,.12,1);
+ sun.intensity=.25+daylight*2;hemi.intensity=.45+daylight*1.05;
+ const sky=new THREE.Color().setRGB(.035+daylight*.48,.055+daylight*.58,.09+daylight*.57);
+ scene.background.copy(sky);scene.fog.color.copy(sky);
+ const forward=new THREE.Vector3(-input.y,0,-input.x);
+ const moving=forward.lengthSq()>.01;
+ if(moving){
+  forward.normalize();const speed=input.sprint&&stamina>0?10:5.2;
+  if(input.sprint&&stamina>0)stamina=Math.max(0,stamina-25*dt);else stamina=Math.min(100,stamina+13*dt);
+  const desired=Math.atan2(forward.x,forward.z);
+  let diff=((desired-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+  player.rotation.y+=diff*Math.min(1,dt*10);
+  const next=player.position.clone().addScaledVector(forward,speed*dt);
+  let blocked=false;for(const c of colliders)if(Math.hypot(next.x-c.x,next.z-c.z)<c.r+1.1)blocked=true;
+  if(!blocked)player.position.copy(next);
+ }else stamina=Math.min(100,stamina+17*dt);
+ if(attackCooldown>0)attackCooldown-=dt;
+ if(attackTimer>0){attackTimer-=dt;sword.rotation.x=-Math.sin((attackTimer/.28)*Math.PI)*1.8}
+ else sword.rotation.x=0;
+ // Simple enemy pursuit and villager wandering.
+ for(const a of actors){
+  if(!a.alive)continue;a.phase+=dt;
+  const p=a.group.position;
+  if(a.kind==='enemy'){
+   const d=p.distanceTo(player.position);
+   if(d<15&&d>2){const dir=player.position.clone().sub(p).normalize();p.addScaledVector(dir,dt*1.5);a.group.rotation.y=Math.atan2(dir.x,dir.z)}
+   else if(d<=2.1){a.cooldown-=dt;if(a.cooldown<=0){a.cooldown=1.5;health=Math.max(0,health-7);toast('An enemy struck you');if(health===0){health=100;player.position.set(0,0,5);toast('You recovered at the settlement.')}}}
+  }else{p.x=a.home.x+Math.sin(a.phase*.35)*1.5;p.z=a.home.z+Math.cos(a.phase*.35)*1.2}
+ }
+ const desiredCam=new THREE.Vector3(player.position.x,player.position.y+6.2,player.position.z+10.5);
+ camera.position.lerp(desiredCam,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.4,player.position.z);
+ marker.rotation.z+=dt*.5;marker.position.y=.16+Math.sin(dayTime*3)*.08;
+ document.getElementById('location').textContent=player.position.distanceTo(new THREE.Vector3(72,0,70))<25?'THE FORGOTTEN STONE CIRCLE':player.position.length()<55?'BRACKENFORD SETTLEMENT':'THE WESTERN FRONTIER';
+ updateHud();renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script>
+</body>
+</html>
